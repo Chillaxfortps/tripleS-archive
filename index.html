@@ -424,23 +424,27 @@
               </div>
             </div>
 
-            <!-- Cosmo Room Multi-Photo Upload Section -->
+            <!-- Cosmo Room Multi-Photo & Video Upload Section -->
             <div id="cosmoUploadSection" class="hidden rounded-xl bg-cyan-500/10 border border-cyan-500/35 p-3.5 space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold text-cyan-200 flex items-center gap-1.5">
                   <i data-lucide="sparkles" class="w-4 h-4 text-cyan-400"></i>
-                  <span>Cosmo Room 多張照片上傳</span>
+                  <span>Cosmo Room 照片 / 影片上傳</span>
                 </span>
-                <span id="cosmoPhotoCountLabel" class="text-[11px] font-mono-tech text-cyan-300">0 張</span>
+                <span id="cosmoPhotoCountLabel" class="text-[11px] font-mono-tech text-cyan-300">0 圖 · 0 影</span>
               </div>
-              <p class="text-[11px] text-cyan-100/75">僅需填寫下方的「日期」、「文案」並上傳照片即可（免填網址與標題）。</p>
+              <p class="text-[11px] text-cyan-100/75">僅需填寫下方的「日期」、「文案」並上傳照片或影片（較長影片建議貼上連結以確保雲端同步順暢）。</p>
               <div class="flex flex-wrap items-center gap-2">
                 <label class="px-3 py-2 rounded-xl bg-slate-950/90 hover:bg-slate-900 border border-cyan-400/40 text-xs font-medium text-cyan-200 cursor-pointer transition inline-flex items-center gap-1.5">
                   <i data-lucide="images" class="w-3.5 h-3.5"></i>
-                  <span>選擇多張照片</span>
-                  <input id="inputCosmoFiles" type="file" accept="image/*" multiple class="hidden" />
+                  <span>選擇照片 / 影片</span>
+                  <input id="inputCosmoFiles" type="file" accept="image/*,video/*" multiple class="hidden" />
                 </label>
-                <button id="clearCosmoPhotosBtn" type="button" class="hidden px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] text-rose-300 transition">清空照片</button>
+                <button id="clearCosmoPhotosBtn" type="button" class="hidden px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] text-rose-300 transition">清空媒體</button>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="inputCosmoVideoUrl" type="url" placeholder="或貼上影片網址（.mp4 / YouTube / 雲端連結）" class="flex-1 px-3 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+                <button id="addCosmoVideoUrlBtn" type="button" class="px-3 py-2 rounded-xl bg-cyan-600/90 hover:bg-cyan-500 text-white text-xs font-semibold transition shrink-0">加入影片</button>
               </div>
               <div id="cosmoPreviewGrid" class="hidden grid grid-cols-3 gap-2 pt-1"></div>
             </div>
@@ -566,6 +570,18 @@
       <div id="cosmoModalGallery" class="hidden space-y-3">
         <div class="relative rounded-xl bg-slate-950/90 border border-slate-800 overflow-hidden flex items-center justify-center min-h-[260px] max-h-[60vh]">
           <img id="cosmoModalMainImg" src="" alt="Cosmo Room 照片" class="max-h-[60vh] w-auto object-contain mx-auto" />
+          <video id="cosmoModalMainVideo" controls playsinline class="hidden max-h-[60vh] w-full bg-black"></video>
+          <iframe id="cosmoModalMainFrame" class="hidden w-full h-[340px] sm:h-[400px] border-0 bg-black" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+          <div id="cosmoModalExternalVideo" class="hidden p-6 text-center space-y-3">
+            <div class="w-12 h-12 rounded-full bg-cyan-500/15 border border-cyan-500/35 text-cyan-300 flex items-center justify-center mx-auto">
+              <i data-lucide="play" class="w-6 h-6"></i>
+            </div>
+            <p class="text-xs text-slate-300">此影片為外部連結，請點擊下方按鈕觀看。</p>
+            <a id="cosmoModalExternalVideoLink" href="" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition">
+              <span>前往觀看影片</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
           <button id="cosmoPrevBtn" type="button" class="hidden absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/70 hover:bg-black text-white border border-slate-700 flex items-center justify-center transition">
             <i data-lucide="chevron-left" class="w-5 h-5"></i>
           </button>
@@ -947,8 +963,15 @@
       const cosmoNextBtn = document.getElementById('cosmoNextBtn');
       const cosmoModalCounter = document.getElementById('cosmoModalCounter');
       const cosmoModalThumbs = document.getElementById('cosmoModalThumbs');
+      const inputCosmoVideoUrl = document.getElementById('inputCosmoVideoUrl');
+      const addCosmoVideoUrlBtn = document.getElementById('addCosmoVideoUrlBtn');
+      const cosmoModalMainVideo = document.getElementById('cosmoModalMainVideo');
+      const cosmoModalMainFrame = document.getElementById('cosmoModalMainFrame');
+      const cosmoModalExternalVideo = document.getElementById('cosmoModalExternalVideo');
+      const cosmoModalExternalVideoLink = document.getElementById('cosmoModalExternalVideoLink');
       let currentCosmoPhotos = [];
-      let activeModalPhotos = [];
+      let currentCosmoVideos = [];
+      let activeModalMedia = [];
       let activeModalPhotoIndex = 0;
 
       const itemForm = document.getElementById('itemForm');
@@ -1269,8 +1292,9 @@
           emptyState.classList.add('hidden');
           cardsGrid.innerHTML = filtered.map(item => {
             const p = PLATFORM_META[item.platform] || PLATFORM_META.other;
-            if (item.platform === 'cosmoroom' || (Array.isArray(item.photos) && item.photos.length > 0)) {
+            if (item.platform === 'cosmoroom' || (Array.isArray(item.photos) && item.photos.length > 0) || (Array.isArray(item.videos) && item.videos.length > 0)) {
               const photoCount = Array.isArray(item.photos) ? item.photos.length : 0;
+              const videoCount = Array.isArray(item.videos) ? item.videos.length : 0;
               const captionPreview = item.note || item.title || 'Cosmo Room';
               return `
                 <button type="button" data-action="open-cosmo" data-id="${escapeHtml(item.id)}" class="card-hover group rounded-2xl border border-cyan-500/30 p-4 sm:p-5 flex flex-col justify-between gap-3 cursor-pointer text-left w-full">
@@ -1283,7 +1307,10 @@
                   </div>
                   <div class="flex items-start justify-between gap-3 w-full">
                     <h3 class="font-medium text-sm sm:text-base text-white group-hover:text-cyan-300 transition leading-snug line-clamp-2 whitespace-pre-line">${escapeHtml(captionPreview)}</h3>
-                    ${photoCount > 0 ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-500/35 text-[11px] font-mono-tech text-cyan-300 shrink-0 mt-0.5"><i data-lucide="images" class="w-3 h-3"></i>${photoCount}</span>` : ''}
+                    <div class="flex items-center gap-1 shrink-0 mt-0.5">
+                      ${photoCount > 0 ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-500/35 text-[11px] font-mono-tech text-cyan-300"><i data-lucide="images" class="w-3 h-3"></i>${photoCount}</span>` : ''}
+                      ${videoCount > 0 ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-fuchsia-500/15 border border-fuchsia-500/35 text-[11px] font-mono-tech text-fuchsia-300"><i data-lucide="video" class="w-3 h-3"></i>${videoCount}</span>` : ''}
+                    </div>
                   </div>
                 </button>
               `;
@@ -1357,6 +1384,7 @@
                 <p class="text-sm font-medium text-white truncate">${escapeHtml(item.title)}</p>
                 ${item.qrCode ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/35 text-[10px] text-rose-300 mr-1.5">含二維碼圖片</span>` : ''}
                 ${(Array.isArray(item.photos) && item.photos.length > 0) ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/35 text-[10px] text-cyan-300 mr-1.5">${item.photos.length} 張照片</span>` : ''}
+                ${(Array.isArray(item.videos) && item.videos.length > 0) ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-fuchsia-500/15 border border-fuchsia-500/35 text-[10px] text-fuchsia-300 mr-1.5">${item.videos.length} 部影片</span>` : ''}
                 ${item.url ? `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="block text-xs text-slate-400 hover:text-cyan-400 truncate">${escapeHtml(item.url)}</a>` : `<span class="block text-xs text-slate-500">無外部網址（使用二維碼掃描）</span>`}
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
@@ -1384,7 +1412,9 @@
         inputQrUrl.value = '';
         inputQrFile.value = '';
         currentCosmoPhotos = [];
+        currentCosmoVideos = [];
         inputCosmoFiles.value = '';
+        inputCosmoVideoUrl.value = '';
         renderCosmoPreviews();
         enforceXinyuPlatformInAdmin();
         formTitle.innerHTML = `<i data-lucide="link" class="w-4 h-4 text-violet-400"></i><span>新增網址</span>`;
@@ -1612,21 +1642,45 @@
         }
       }
 
+      function isDirectVideoSrc(src) {
+        const s = String(src || '').toLowerCase();
+        return s.startsWith('data:video/') || /\.(mp4|webm|mov|m4v)(\?|$)/i.test(s);
+      }
+
+      function getYouTubeEmbedUrl(src) {
+        const str = String(src || '');
+        const m = str.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/);
+        return m ? `https://www.youtube.com/embed/${m[1]}` : '';
+      }
+
       function renderCosmoPreviews() {
-        cosmoPhotoCountLabel.textContent = `${currentCosmoPhotos.length} 張`;
-        clearCosmoPhotosBtn.classList.toggle('hidden', currentCosmoPhotos.length === 0);
-        if (currentCosmoPhotos.length === 0) {
+        const pLen = currentCosmoPhotos.length;
+        const vLen = currentCosmoVideos.length;
+        cosmoPhotoCountLabel.textContent = `${pLen} 圖 · ${vLen} 影`;
+        clearCosmoPhotosBtn.classList.toggle('hidden', pLen + vLen === 0);
+        if (pLen + vLen === 0) {
           cosmoPreviewGrid.innerHTML = '';
           cosmoPreviewGrid.classList.add('hidden');
           return;
         }
         cosmoPreviewGrid.classList.remove('hidden');
-        cosmoPreviewGrid.innerHTML = currentCosmoPhotos.map((src, idx) => `
-          <div class="relative rounded-lg overflow-hidden border border-cyan-500/30 bg-slate-950 aspect-square group">
+        const photoHtml = currentCosmoPhotos.map((src, idx) => `
+          <div class="relative rounded-lg overflow-hidden border border-cyan-500/30 bg-slate-950 aspect-square">
             <img src="${src}" alt="預覽 ${idx + 1}" class="w-full h-full object-cover" />
-            <button type="button" data-cosmo-remove="${idx}" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/80 hover:bg-rose-600 text-white text-[11px] flex items-center justify-center transition">×</button>
+            <button type="button" data-cosmo-remove-type="photo" data-cosmo-remove="${idx}" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/80 hover:bg-rose-600 text-white text-[11px] flex items-center justify-center transition">×</button>
           </div>
         `).join('');
+        const videoHtml = currentCosmoVideos.map((src, idx) => `
+          <div class="relative rounded-lg overflow-hidden border border-fuchsia-500/40 bg-slate-950 aspect-square flex flex-col items-center justify-center p-1.5 text-center">
+            ${isDirectVideoSrc(src)
+              ? `<video src="${escapeHtml(src)}" muted playsinline class="w-full h-full object-cover rounded"></video>`
+              : `<i data-lucide="play-circle" class="w-7 h-7 text-fuchsia-300"></i><span class="text-[10px] text-fuchsia-200/80 mt-1 line-clamp-1">影片連結</span>`}
+            <span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/80 text-[9px] text-fuchsia-300 font-semibold">影片</span>
+            <button type="button" data-cosmo-remove-type="video" data-cosmo-remove="${idx}" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/80 hover:bg-rose-600 text-white text-[11px] flex items-center justify-center transition">×</button>
+          </div>
+        `).join('');
+        cosmoPreviewGrid.innerHTML = photoHtml + videoHtml;
+        lucide.createIcons();
       }
 
       function compressCosmoPhoto(dataUrl, callback) {
@@ -1659,16 +1713,50 @@
         img.src = dataUrl;
       }
 
+      function stopCosmoMediaPlayback() {
+        try {
+          cosmoModalMainVideo.pause();
+          cosmoModalMainVideo.removeAttribute('src');
+          cosmoModalMainVideo.load();
+        } catch (e) {}
+        cosmoModalMainFrame.src = '';
+      }
+
       function updateCosmoModalView() {
-        const total = activeModalPhotos.length;
+        const total = activeModalMedia.length;
         if (total === 0) {
+          stopCosmoMediaPlayback();
           cosmoModalGallery.classList.add('hidden');
           return;
         }
         cosmoModalGallery.classList.remove('hidden');
         const idx = Math.max(0, Math.min(total - 1, activeModalPhotoIndex));
         activeModalPhotoIndex = idx;
-        cosmoModalMainImg.src = activeModalPhotos[idx];
+        const entry = activeModalMedia[idx];
+
+        stopCosmoMediaPlayback();
+        cosmoModalMainImg.classList.add('hidden');
+        cosmoModalMainVideo.classList.add('hidden');
+        cosmoModalMainFrame.classList.add('hidden');
+        cosmoModalExternalVideo.classList.add('hidden');
+
+        if (entry.type === 'image') {
+          cosmoModalMainImg.src = entry.src;
+          cosmoModalMainImg.classList.remove('hidden');
+        } else {
+          const ytEmbed = getYouTubeEmbedUrl(entry.src);
+          if (isDirectVideoSrc(entry.src)) {
+            cosmoModalMainVideo.src = entry.src;
+            cosmoModalMainVideo.classList.remove('hidden');
+          } else if (ytEmbed) {
+            cosmoModalMainFrame.src = ytEmbed;
+            cosmoModalMainFrame.classList.remove('hidden');
+          } else {
+            cosmoModalExternalVideoLink.href = entry.src;
+            cosmoModalExternalVideo.classList.remove('hidden');
+          }
+        }
+
         const multi = total > 1;
         cosmoPrevBtn.classList.toggle('hidden', !multi);
         cosmoNextBtn.classList.toggle('hidden', !multi);
@@ -1676,18 +1764,23 @@
         cosmoModalCounter.textContent = `${idx + 1} / ${total}`;
         cosmoModalThumbs.classList.toggle('hidden', !multi);
         if (multi) {
-          cosmoModalThumbs.innerHTML = activeModalPhotos.map((src, i) => `
-            <button type="button" data-cosmo-thumb="${i}" class="w-14 h-14 rounded-lg overflow-hidden border-2 shrink-0 transition ${i === idx ? 'border-cyan-400' : 'border-slate-800 opacity-60 hover:opacity-100'}">
-              <img src="${src}" alt="縮圖 ${i + 1}" class="w-full h-full object-cover" />
+          cosmoModalThumbs.innerHTML = activeModalMedia.map((m, i) => `
+            <button type="button" data-cosmo-thumb="${i}" class="w-14 h-14 rounded-lg overflow-hidden border-2 shrink-0 transition flex items-center justify-center bg-slate-900 ${i === idx ? 'border-cyan-400' : 'border-slate-800 opacity-60 hover:opacity-100'}">
+              ${m.type === 'image'
+                ? `<img src="${m.src}" alt="縮圖 ${i + 1}" class="w-full h-full object-cover" />`
+                : `<i data-lucide="play-circle" class="w-6 h-6 text-fuchsia-300"></i>`}
             </button>
           `).join('');
         }
+        lucide.createIcons();
       }
 
       function openCosmoModal(item) {
         cosmoModalDate.textContent = item.dateOrEp || '';
         cosmoModalCaption.textContent = item.note || item.title || '';
-        activeModalPhotos = Array.isArray(item.photos) ? item.photos : [];
+        const pList = Array.isArray(item.photos) ? item.photos.map(src => ({ type: 'image', src })) : [];
+        const vList = Array.isArray(item.videos) ? item.videos.map(src => ({ type: 'video', src })) : [];
+        activeModalMedia = [...pList, ...vList];
         activeModalPhotoIndex = 0;
         updateCosmoModalView();
         cosmoModal.classList.remove('hidden');
@@ -1783,46 +1876,83 @@
         const files = Array.from(e.target.files || []);
         if (!files.length) return;
         let done = 0;
+        let oversizedCount = 0;
         files.forEach(file => {
-          const reader = new FileReader();
-          reader.onload = () => {
-            compressCosmoPhoto(String(reader.result || ''), (compressed) => {
-              currentCosmoPhotos.push(compressed);
+          if (file.type && file.type.startsWith('video/')) {
+            if (file.size > 700 * 1024) {
+              oversizedCount += 1;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+              currentCosmoVideos.push(String(reader.result || ''));
               done += 1;
               if (done === files.length) {
                 renderCosmoPreviews();
-                showToast(`已新增 ${files.length} 張 Cosmo Room 照片`);
+                showToast(oversizedCount > 0 ? '已載入影片（檔案較大，若雲端儲存失敗請改貼影片連結）' : `已新增 ${files.length} 個媒體檔案`);
               }
-            });
-          };
-          reader.readAsDataURL(file);
+            };
+            reader.readAsDataURL(file);
+          } else {
+            const reader = new FileReader();
+            reader.onload = () => {
+              compressCosmoPhoto(String(reader.result || ''), (compressed) => {
+                currentCosmoPhotos.push(compressed);
+                done += 1;
+                if (done === files.length) {
+                  renderCosmoPreviews();
+                  showToast(oversizedCount > 0 ? '已載入媒體（部分影片較大，若雲端儲存失敗請改貼連結）' : `已新增 ${files.length} 個媒體檔案`);
+                }
+              });
+            };
+            reader.readAsDataURL(file);
+          }
         });
         inputCosmoFiles.value = '';
+      });
+
+      addCosmoVideoUrlBtn.addEventListener('click', () => {
+        const vUrl = inputCosmoVideoUrl.value.trim();
+        if (!vUrl) return;
+        currentCosmoVideos.push(vUrl);
+        inputCosmoVideoUrl.value = '';
+        renderCosmoPreviews();
+        showToast('已加入影片連結');
       });
 
       cosmoPreviewGrid.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-cosmo-remove]');
         if (!btn) return;
         const idx = Number(btn.dataset.cosmoRemove);
-        currentCosmoPhotos.splice(idx, 1);
+        if (btn.dataset.cosmoRemoveType === 'video') {
+          currentCosmoVideos.splice(idx, 1);
+        } else {
+          currentCosmoPhotos.splice(idx, 1);
+        }
         renderCosmoPreviews();
       });
 
       clearCosmoPhotosBtn.addEventListener('click', () => {
         currentCosmoPhotos = [];
+        currentCosmoVideos = [];
         renderCosmoPreviews();
       });
 
-      closeCosmoModalBtn.addEventListener('click', () => cosmoModal.classList.add('hidden'));
+      closeCosmoModalBtn.addEventListener('click', () => {
+        stopCosmoMediaPlayback();
+        cosmoModal.classList.add('hidden');
+      });
       cosmoModal.addEventListener('click', (e) => {
-        if (e.target === cosmoModal) cosmoModal.classList.add('hidden');
+        if (e.target === cosmoModal) {
+          stopCosmoMediaPlayback();
+          cosmoModal.classList.add('hidden');
+        }
       });
       cosmoPrevBtn.addEventListener('click', () => {
-        activeModalPhotoIndex = (activeModalPhotoIndex - 1 + activeModalPhotos.length) % activeModalPhotos.length;
+        activeModalPhotoIndex = (activeModalPhotoIndex - 1 + activeModalMedia.length) % activeModalMedia.length;
         updateCosmoModalView();
       });
       cosmoNextBtn.addEventListener('click', () => {
-        activeModalPhotoIndex = (activeModalPhotoIndex + 1) % activeModalPhotos.length;
+        activeModalPhotoIndex = (activeModalPhotoIndex + 1) % activeModalMedia.length;
         updateCosmoModalView();
       });
       cosmoModalThumbs.addEventListener('click', (e) => {
@@ -1855,9 +1985,10 @@
         const title = platVal === 'cosmoroom' ? (noteText || 'Cosmo Room') : inputTitle.value.trim();
         const qrCode = platVal === 'xiaohongshu' ? currentQrData : '';
         const photos = platVal === 'cosmoroom' ? currentCosmoPhotos.slice() : [];
+        const videos = platVal === 'cosmoroom' ? currentCosmoVideos.slice() : [];
         if (platVal === 'cosmoroom') {
-          if (!noteText && photos.length === 0) {
-            showToast('請輸入文案或上傳至少一張照片');
+          if (!noteText && photos.length === 0 && videos.length === 0) {
+            showToast('請輸入文案或上傳至少一張照片／影片');
             return;
           }
         } else {
@@ -1901,6 +2032,7 @@
               tags,
               qrCode,
               photos,
+              videos,
               note: noteText
             };
             cloudSaveItem(items[idx]);
@@ -1919,6 +2051,7 @@
             tags,
             qrCode,
             photos,
+            videos,
             note: noteText,
             watched: false,
             favorite: false
@@ -1958,6 +2091,7 @@
           setQrPreview(item.qrCode || '');
           inputQrUrl.value = (item.qrCode && !String(item.qrCode).startsWith('data:')) ? item.qrCode : '';
           currentCosmoPhotos = Array.isArray(item.photos) ? item.photos.slice() : [];
+          currentCosmoVideos = Array.isArray(item.videos) ? item.videos.slice() : [];
           renderCosmoPreviews();
           const itemMembers = Array.isArray(item.members) ? item.members : [];
           document.querySelectorAll('input[name="inputMembers"]').forEach(cb => {
@@ -2024,6 +2158,7 @@
               igType: it.igType === 'reels' ? 'reels' : (it.platform === 'instagram' ? 'post' : ''),
               qrCode: typeof it.qrCode === 'string' ? it.qrCode : '',
               photos: Array.isArray(it.photos) ? it.photos : [],
+              videos: Array.isArray(it.videos) ? it.videos : [],
               favorite: Boolean(it.favorite)
             }));
             saveItems();
