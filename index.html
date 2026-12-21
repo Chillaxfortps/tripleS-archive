@@ -1083,9 +1083,8 @@
             try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
           }
           populateYearMonthOptions();
-      enforceXinyuPlatformInAdmin();
-      syncPlatformTabStates();
-      renderPublic();
+          syncPlatformTabStates();
+          renderPublic();
         } else {
           if (isFirebaseConfigured && fbAuth) {
             const isAuthorized = currentUser &&
@@ -1105,6 +1104,8 @@
           adminView.classList.remove('hidden');
           adminHeaderControls.classList.remove('hidden');
           adminLogoutBtn.classList.toggle('hidden', !(isFirebaseConfigured && fbAuth && currentUser));
+          populateYearMonthOptions();
+          enforceXinyuPlatformInAdmin();
           renderAdminList();
         }
         lucide.createIcons();
@@ -2659,6 +2660,9 @@
       }
 
       // Initialize
+      populateYearMonthOptions();
+      enforceXinyuPlatformInAdmin();
+      syncPlatformTabStates();
       updateCloudStatusUI();
       loadFromCloud();
       applyBgConfig(currentBg);
