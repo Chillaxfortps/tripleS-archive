@@ -305,6 +305,7 @@
           <button type="button" data-cat="variety" class="cat-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap transition">團綜 / 真人秀</button>
           <button type="button" data-cat="signal" class="cat-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap transition">SIGNAL 日常</button>
           <button type="button" data-cat="stage" class="cat-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap transition">舞台 / 其他</button>
+          <button type="button" data-cat="mv" class="cat-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap transition">MV</button>
         </div>
       </div>
 
@@ -402,83 +403,68 @@
         </div>
       </form>
 
-      <!-- Custom Platform & Category Names Panel -->
-      <form id="labelSettingsForm" class="rounded-2xl bg-cosmo-card border border-cosmo-border p-4 sm:p-5 space-y-4">
+      <!-- Dynamic Category & Platform Manager Panel -->
+      <form id="labelSettingsForm" class="rounded-2xl bg-cosmo-card border border-cosmo-border p-4 sm:p-5 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cosmo-border/80 pb-3">
           <div>
             <h3 class="font-semibold text-sm sm:text-base text-white flex items-center gap-2">
               <i data-lucide="tags" class="w-4 h-4 text-fuchsia-400"></i>
-              <span>自訂平台與類型名稱</span>
+              <span>自訂類型與平台管理（新增 / 修改 / 刪除）</span>
             </h3>
-            <p class="text-[11px] text-slate-400 mt-0.5">修改後會同步更新前台篩選按鈕、成員統計卡片、卡片標籤及後台選單，並即時儲存至雲端。</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">新增、改名或刪除後，會同步更新前台篩選列、後台選單與卡片標籤，並即時儲存至 Firebase 雲端。</p>
           </div>
-          <button id="resetLabelSettingsBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-300 hover:text-white transition">恢復預設名稱</button>
+          <button id="resetLabelSettingsBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-300 hover:text-white transition">恢復預設清單</button>
         </div>
 
-        <div class="space-y-2">
-          <div class="text-xs font-semibold text-violet-300">類型 / 分類名稱</div>
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div class="space-y-1">
-              <label for="inputCatLabel_sns" class="block text-[11px] text-slate-400">官方 SNS (sns)</label>
-              <input id="inputCatLabel_sns" type="text" maxlength="24" placeholder="官方 SNS" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-fuchsia-400" />
-            </div>
-            <div class="space-y-1">
-              <label for="inputCatLabel_variety" class="block text-[11px] text-slate-400">團綜 / 真人秀 (variety)</label>
-              <input id="inputCatLabel_variety" type="text" maxlength="24" placeholder="團綜 / 真人秀" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-fuchsia-400" />
-            </div>
-            <div class="space-y-1">
-              <label for="inputCatLabel_signal" class="block text-[11px] text-slate-400">SIGNAL 日常 (signal)</label>
-              <input id="inputCatLabel_signal" type="text" maxlength="24" placeholder="SIGNAL 日常" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-fuchsia-400" />
-            </div>
-            <div class="space-y-1">
-              <label for="inputCatLabel_stage" class="block text-[11px] text-slate-400">舞台 / 其他 (stage)</label>
-              <input id="inputCatLabel_stage" type="text" maxlength="24" placeholder="舞台 / 其他" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-fuchsia-400" />
-            </div>
+        <!-- Category Manager -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-violet-300">類型 / 分類清單</span>
+            <span id="catCountBadge" class="text-[11px] text-slate-400 font-mono-tech"></span>
+          </div>
+          <div id="categoryManagerList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <input id="newCatNameInput" type="text" maxlength="24" placeholder="輸入新類型名稱（例：直拍、直播、雜誌）" class="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-fuchsia-400" />
+            <select id="newCatColorSelect" class="px-3 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs text-slate-200 focus:outline-none focus:border-fuchsia-400">
+              <option value="cyan">青色標籤</option>
+              <option value="violet">紫色標籤</option>
+              <option value="fuchsia">桃紫標籤</option>
+              <option value="amber">琥珀標籤</option>
+              <option value="rose">玫瑰標籤</option>
+              <option value="emerald">翠綠標籤</option>
+              <option value="sky">天藍標籤</option>
+            </select>
+            <button id="addCatBtn" type="button" class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold transition inline-flex items-center gap-1.5 shrink-0">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>新增類型</span>
+            </button>
           </div>
         </div>
 
-        <div class="space-y-2 pt-1 border-t border-cosmo-border/60">
-          <div class="text-xs font-semibold text-cyan-300">平台名稱</div>
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div class="space-y-1">
-              <label for="inputPlatLabel_instagram" class="block text-[11px] text-slate-400">Instagram</label>
-              <input id="inputPlatLabel_instagram" type="text" maxlength="20" placeholder="IG" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
-            </div>
-            <div class="space-y-1">
-              <label for="inputPlatLabel_x" class="block text-[11px] text-slate-400">X / Twitter</label>
-              <input id="inputPlatLabel_x" type="text" maxlength="20" placeholder="X" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
-            </div>
-            <div class="space-y-1">
-              <label for="inputPlatLabel_weibo" class="block text-[11px] text-slate-400">微博</label>
-              <input id="inputPlatLabel_weibo" type="text" maxlength="20" placeholder="微博" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
-            </div>
-            <div class="space-y-1">
-              <label for="inputPlatLabel_douyin" class="block text-[11px] text-slate-400">抖音（僅限 S15）</label>
-              <input id="inputPlatLabel_douyin" type="text" maxlength="20" placeholder="抖音" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
-            </div>
-            <div class="space-y-1">
-              <label for="inputPlatLabel_xiaohongshu" class="block text-[11px] text-slate-400">小紅書（僅限 S15）</label>
-              <input id="inputPlatLabel_xiaohongshu" type="text" maxlength="20" placeholder="小紅書" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
-            </div>
-            <div class="space-y-1">
-              <label for="inputPlatLabel_youtube" class="block text-[11px] text-slate-400">YouTube</label>
-              <input id="inputPlatLabel_youtube" type="text" maxlength="20" placeholder="YouTube" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
-            </div>
-            <div class="space-y-1">
-              <label for="inputPlatLabel_cosmoroom" class="block text-[11px] text-slate-400">Cosmo Room</label>
-              <input id="inputPlatLabel_cosmoroom" type="text" maxlength="20" placeholder="Cosmo Room" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
-            </div>
-            <div class="space-y-1">
-              <label for="inputPlatLabel_other" class="block text-[11px] text-slate-400">其他平台</label>
-              <input id="inputPlatLabel_other" type="text" maxlength="20" placeholder="網頁連結" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
-            </div>
+        <!-- Platform Manager -->
+        <div class="space-y-3 pt-3 border-t border-cosmo-border/60">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-cyan-300">平台清單</span>
+            <span id="platCountBadge" class="text-[11px] text-slate-400 font-mono-tech"></span>
+          </div>
+          <div id="platformManagerList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <input id="newPlatNameInput" type="text" maxlength="20" placeholder="輸入新平台名稱（例：B站、TikTok、Weverse）" class="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-950/60 border border-cosmo-border text-xs text-slate-300 cursor-pointer select-none">
+              <input id="newPlatXinyuOnly" type="checkbox" class="rounded border-slate-600 text-cyan-500 focus:ring-cyan-500" />
+              <span>僅限 S15</span>
+            </label>
+            <button id="addPlatBtn" type="button" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition inline-flex items-center gap-1.5 shrink-0">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>新增平台</span>
+            </button>
           </div>
         </div>
 
         <div class="pt-2 border-t border-cosmo-border/70 flex justify-end">
           <button type="submit" class="px-4 py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 shrink-0">
             <i data-lucide="check" class="w-4 h-4"></i>
-            <span>儲存名稱設定</span>
+            <span>儲存名稱變更</span>
           </button>
         </div>
       </form>
@@ -516,6 +502,7 @@
                   <option value="sns">官方 SNS</option>
                   <option value="signal">SIGNAL 日常</option>
                   <option value="stage">舞台 / 其他</option>
+                  <option value="mv">MV</option>
                 </select>
               </div>
               <div class="space-y-1.5">
@@ -1072,7 +1059,8 @@
         sns: { label: '官方 SNS', badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' },
         variety: { label: '團綜 / 真人秀', badge: 'bg-violet-500/15 text-violet-300 border-violet-500/30' },
         signal: { label: 'SIGNAL 日常', badge: 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30' },
-        stage: { label: '舞台 / 其他', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30' }
+        stage: { label: '舞台 / 其他', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+        mv: { label: 'MV', badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30' }
       };
 
       const PLATFORM_META = {
@@ -1590,7 +1578,7 @@
             const photoCount = photoList.length;
             const videoCount = videoList.length;
             const stageCoverSrc = item.coverImage || (photoCount > 0 ? photoList[0] : '');
-            const isStageWithCover = item.category === 'stage' && Boolean(stageCoverSrc);
+            const isStageWithCover = (item.category === 'stage' || item.category === 'mv') && Boolean(stageCoverSrc);
 
             if (isStageWithCover) {
               const coverSrc = stageCoverSrc;
@@ -1728,7 +1716,7 @@
         }
 
         adminList.innerHTML = filtered.map(item => {
-          const cat = CATEGORY_META[item.category] || CATEGORY_META.stage;
+          const cat = CATEGORY_META[item.category] || { label: item.category || '未分類', badge: 'bg-slate-700/30 text-slate-300 border-slate-600/40' };
           const p = PLATFORM_META[item.platform] || PLATFORM_META.other;
           return `
             <div class="py-3 flex items-start justify-between gap-3">
@@ -1827,7 +1815,7 @@
 
       function syncPlatformTabStates() {
         const isRestrictedMember = activeMember === 'S11' || activeMember === 'S13';
-        if (isRestrictedMember && (activePlatform === 'douyin' || activePlatform === 'xiaohongshu')) {
+        if (isRestrictedMember && PLATFORM_META[activePlatform] && PLATFORM_META[activePlatform].xinyuOnly) {
           activePlatform = 'all';
         }
         document.querySelectorAll('.platform-tab').forEach(b => {
@@ -2180,7 +2168,7 @@
         const isCosmo = plat === 'cosmoroom';
         adminIgTypeSection.classList.toggle('hidden', !isIg);
         qrUploadSection.classList.toggle('hidden', !isXhs);
-        const isStage = inputCategory.value === 'stage';
+        const isStage = inputCategory.value === 'stage' || inputCategory.value === 'mv';
         cosmoUploadSection.classList.remove('hidden');
         stageCoverSection.classList.toggle('hidden', !isStage);
         if (isCosmo) {
@@ -2200,7 +2188,7 @@
         inputNote.rows = isCosmo ? 4 : 2;
         urlRequiredMark.textContent = isXhs ? '(選填)' : '*';
         urlRequiredMark.className = isXhs ? 'text-slate-400 text-[11px]' : 'text-rose-400';
-        if (plat === 'douyin' || isXhs) {
+        if (plat === 'douyin' || isXhs || (PLATFORM_META[plat] && PLATFORM_META[plat].xinyuOnly)) {
           document.querySelectorAll('input[name="inputMembers"]').forEach(cb => {
             cb.checked = cb.value === 'S15';
           });
@@ -2494,7 +2482,7 @@
         const qrCode = platVal === 'xiaohongshu' ? currentQrData : '';
         const photos = currentCosmoPhotos.slice();
         const videos = currentCosmoVideos.slice();
-        const coverImage = inputCategory.value === 'stage' ? currentStageCoverData : '';
+        const coverImage = (inputCategory.value === 'stage' || inputCategory.value === 'mv') ? currentStageCoverData : '';
         if (platVal === 'cosmoroom') {
           if (!noteText && photos.length === 0 && videos.length === 0) {
             showToast('請輸入文案或上傳至少一張照片／影片');
@@ -3018,44 +3006,108 @@
       }
 
       const LABELS_KEY = 'triples_archive_labels_v1';
+      const CAT_COLOR_PRESETS = {
+        cyan: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+        violet: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
+        fuchsia: 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30',
+        amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        rose: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+        emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        sky: 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+      };
+      const PLAT_COLOR_CYCLE = ['text-cyan-300', 'text-fuchsia-300', 'text-amber-300', 'text-emerald-300', 'text-sky-300', 'text-rose-300', 'text-violet-300'];
+
+      const DEFAULT_CATEGORIES = [
+        { key: 'sns', label: '官方 SNS', badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' },
+        { key: 'variety', label: '團綜 / 真人秀', badge: 'bg-violet-500/15 text-violet-300 border-violet-500/30' },
+        { key: 'signal', label: 'SIGNAL 日常', badge: 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30' },
+        { key: 'stage', label: '舞台 / 其他', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+        { key: 'mv', label: 'MV', badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30' }
+      ];
+
+      const DEFAULT_PLATFORMS = [
+        { key: 'instagram', label: 'IG', icon: 'instagram', color: 'text-pink-400', xinyuOnly: false },
+        { key: 'x', label: 'X', icon: 'twitter', color: 'text-sky-400', xinyuOnly: false },
+        { key: 'weibo', label: '微博', icon: 'message-circle', color: 'text-orange-400', xinyuOnly: false },
+        { key: 'douyin', label: '抖音', icon: 'music-2', color: 'text-teal-300', xinyuOnly: true },
+        { key: 'xiaohongshu', label: '小紅書', icon: 'book-open', color: 'text-rose-400', xinyuOnly: true },
+        { key: 'youtube', label: 'YouTube', icon: 'youtube', color: 'text-red-400', xinyuOnly: false },
+        { key: 'cosmoroom', label: 'Cosmo Room', icon: 'sparkles', color: 'text-cyan-300', xinyuOnly: false },
+        { key: 'other', label: '網頁連結', icon: 'globe', color: 'text-slate-300', xinyuOnly: false }
+      ];
+
       const DEFAULT_LABEL_SETTINGS = {
-        categoryLabels: {
-          sns: '官方 SNS',
-          variety: '團綜 / 真人秀',
-          signal: 'SIGNAL 日常',
-          stage: '舞台 / 其他'
-        },
-        platformLabels: {
-          instagram: 'IG',
-          x: 'X',
-          weibo: '微博',
-          douyin: '抖音',
-          xiaohongshu: '小紅書',
-          youtube: 'YouTube',
-          cosmoroom: 'Cosmo Room',
-          other: '網頁連結'
-        }
+        categories: DEFAULT_CATEGORIES,
+        platforms: DEFAULT_PLATFORMS
       };
 
       const labelSettingsForm = document.getElementById('labelSettingsForm');
       const resetLabelSettingsBtn = document.getElementById('resetLabelSettingsBtn');
+      const categoryManagerList = document.getElementById('categoryManagerList');
+      const platformManagerList = document.getElementById('platformManagerList');
+      const catCountBadge = document.getElementById('catCountBadge');
+      const platCountBadge = document.getElementById('platCountBadge');
+      const newCatNameInput = document.getElementById('newCatNameInput');
+      const newCatColorSelect = document.getElementById('newCatColorSelect');
+      const addCatBtn = document.getElementById('addCatBtn');
+      const newPlatNameInput = document.getElementById('newPlatNameInput');
+      const newPlatXinyuOnly = document.getElementById('newPlatXinyuOnly');
+      const addPlatBtn = document.getElementById('addPlatBtn');
+
+      let currentTaxonomy = {
+        categories: DEFAULT_CATEGORIES.map(c => ({ ...c })),
+        platforms: DEFAULT_PLATFORMS.map(p => ({ ...p }))
+      };
+
+      function makeCustomKey(prefix) {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+      }
 
       function normalizeLabelSettings(raw) {
-        const cat = {};
-        const plat = {};
-        Object.keys(DEFAULT_LABEL_SETTINGS.categoryLabels).forEach(k => {
-          const v = raw && raw.categoryLabels && typeof raw.categoryLabels[k] === 'string'
-            ? raw.categoryLabels[k].trim()
+        // New array format
+        if (raw && (Array.isArray(raw.categories) || Array.isArray(raw.platforms))) {
+          const cats = Array.isArray(raw.categories) && raw.categories.length > 0
+            ? raw.categories
+                .filter(c => c && c.key && String(c.label || '').trim())
+                .map(c => ({
+                  key: String(c.key),
+                  label: String(c.label).trim(),
+                  badge: c.badge || CAT_COLOR_PRESETS.cyan
+                }))
+            : DEFAULT_CATEGORIES.map(c => ({ ...c }));
+
+          const plats = Array.isArray(raw.platforms) && raw.platforms.length > 0
+            ? raw.platforms
+                .filter(p => p && p.key && String(p.label || '').trim())
+                .map(p => ({
+                  key: String(p.key),
+                  label: String(p.label).trim(),
+                  icon: p.icon || 'globe',
+                  color: p.color || 'text-cyan-300',
+                  xinyuOnly: Boolean(p.xinyuOnly || p.key === 'douyin' || p.key === 'xiaohongshu')
+                }))
+            : DEFAULT_PLATFORMS.map(p => ({ ...p }));
+
+          return {
+            categories: cats.length ? cats : DEFAULT_CATEGORIES.map(c => ({ ...c })),
+            platforms: plats.length ? plats : DEFAULT_PLATFORMS.map(p => ({ ...p }))
+          };
+        }
+
+        // Backward compatibility with legacy { categoryLabels, platformLabels }
+        const cats = DEFAULT_CATEGORIES.map(c => {
+          const custom = raw && raw.categoryLabels && typeof raw.categoryLabels[c.key] === 'string'
+            ? raw.categoryLabels[c.key].trim()
             : '';
-          cat[k] = v || DEFAULT_LABEL_SETTINGS.categoryLabels[k];
+          return { ...c, label: custom || c.label };
         });
-        Object.keys(DEFAULT_LABEL_SETTINGS.platformLabels).forEach(k => {
-          const v = raw && raw.platformLabels && typeof raw.platformLabels[k] === 'string'
-            ? raw.platformLabels[k].trim()
+        const plats = DEFAULT_PLATFORMS.map(p => {
+          const custom = raw && raw.platformLabels && typeof raw.platformLabels[p.key] === 'string'
+            ? raw.platformLabels[p.key].trim()
             : '';
-          plat[k] = v || DEFAULT_LABEL_SETTINGS.platformLabels[k];
+          return { ...p, label: custom || p.label };
         });
-        return { categoryLabels: cat, platformLabels: plat };
+        return { categories: cats, platforms: plats };
       }
 
       function loadLabelSettings() {
@@ -3072,38 +3124,95 @@
         } catch (e) {}
       }
 
+      function renderTaxonomyManagerUI() {
+        if (catCountBadge) catCountBadge.textContent = `共 ${currentTaxonomy.categories.length} 項`;
+        if (platCountBadge) platCountBadge.textContent = `共 ${currentTaxonomy.platforms.length} 項`;
+
+        if (categoryManagerList) {
+          const disableDel = currentTaxonomy.categories.length <= 1;
+          categoryManagerList.innerHTML = currentTaxonomy.categories.map(c => `
+            <div class="flex items-center gap-2 rounded-xl bg-slate-950/75 border border-cosmo-border px-2.5 py-1.5">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 border ${c.badge}"></span>
+              <input data-cat-key="${escapeHtml(c.key)}" type="text" maxlength="24" value="${escapeHtml(c.label)}" class="cat-name-input flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-white focus:outline-none" />
+              <button type="button" data-del-cat="${escapeHtml(c.key)}" title="刪除此類型" ${disableDel ? 'disabled' : ''} class="p-1 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 disabled:opacity-30 disabled:cursor-not-allowed transition shrink-0">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `).join('');
+        }
+
+        if (platformManagerList) {
+          const disableDel = currentTaxonomy.platforms.length <= 1;
+          platformManagerList.innerHTML = currentTaxonomy.platforms.map(p => `
+            <div class="flex items-center gap-2 rounded-xl bg-slate-950/75 border border-cosmo-border px-2.5 py-1.5">
+              <span class="w-2 h-2 rounded-full bg-current shrink-0 ${p.color || 'text-cyan-300'}"></span>
+              <input data-plat-key="${escapeHtml(p.key)}" type="text" maxlength="20" value="${escapeHtml(p.label)}" class="plat-name-input flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-white focus:outline-none" />
+              ${p.xinyuOnly ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/25 shrink-0">S15</span>' : ''}
+              <button type="button" data-del-plat="${escapeHtml(p.key)}" title="刪除此平台" ${disableDel ? 'disabled' : ''} class="p-1 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 disabled:opacity-30 disabled:cursor-not-allowed transition shrink-0">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `).join('');
+        }
+
+        if (typeof lucide !== 'undefined' && lucide.createIcons) {
+          lucide.createIcons();
+        }
+      }
+
       function applyLabelSettings(labels) {
         const safe = normalizeLabelSettings(labels);
-        Object.keys(safe.categoryLabels).forEach(k => {
-          if (CATEGORY_META[k]) CATEGORY_META[k].label = safe.categoryLabels[k];
-          const inp = document.getElementById(`inputCatLabel_${k}`);
-          if (inp) inp.value = safe.categoryLabels[k];
-        });
-        Object.keys(safe.platformLabels).forEach(k => {
-          if (PLATFORM_META[k]) PLATFORM_META[k].label = safe.platformLabels[k];
-          const inp = document.getElementById(`inputPlatLabel_${k}`);
-          if (inp) inp.value = safe.platformLabels[k];
+        currentTaxonomy = safe;
+
+        // Rebuild CATEGORY_META and PLATFORM_META in place
+        Object.keys(CATEGORY_META).forEach(k => delete CATEGORY_META[k]);
+        safe.categories.forEach(c => {
+          CATEGORY_META[c.key] = { label: c.label, badge: c.badge };
         });
 
-        // Sync public category tabs
-        document.querySelectorAll('#categoryTabs [data-cat]').forEach(btn => {
-          const cat = btn.dataset.cat;
-          if (cat && cat !== 'all' && CATEGORY_META[cat]) {
-            btn.textContent = CATEGORY_META[cat].label;
-          }
+        Object.keys(PLATFORM_META).forEach(k => delete PLATFORM_META[k]);
+        safe.platforms.forEach(p => {
+          PLATFORM_META[p.key] = {
+            label: p.label,
+            icon: p.icon || 'globe',
+            color: p.color || 'text-cyan-300',
+            xinyuOnly: Boolean(p.xinyuOnly)
+          };
         });
 
-        // Sync public platform chips
-        document.querySelectorAll('#platformTabs [data-platform]').forEach(btn => {
-          const plat = btn.dataset.platform;
-          if (plat && plat !== 'all' && PLATFORM_META[plat]) {
-            if (plat === 'douyin' || plat === 'xiaohongshu') {
-              btn.textContent = `${PLATFORM_META[plat].label} (僅限周心語)`;
-            } else {
-              btn.textContent = PLATFORM_META[plat].label;
-            }
-          }
-        });
+        // If active filter was deleted, reset to 'all'
+        if (activeCategory !== 'all' && !CATEGORY_META[activeCategory]) {
+          activeCategory = 'all';
+        }
+        if (activePlatform !== 'all' && !PLATFORM_META[activePlatform]) {
+          activePlatform = 'all';
+        }
+
+        // Rebuild public category tabs
+        const catTabsEl = document.getElementById('categoryTabs');
+        if (catTabsEl) {
+          const allCls = activeCategory === 'all'
+            ? 'cat-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-violet-600 text-white whitespace-nowrap transition'
+            : 'cat-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap transition';
+          catTabsEl.innerHTML = `<button type="button" data-cat="all" class="${allCls}">全部</button>` +
+            safe.categories.map(c => {
+              const cls = activeCategory === c.key
+                ? 'cat-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-violet-600 text-white whitespace-nowrap transition'
+                : 'cat-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap transition';
+              return `<button type="button" data-cat="${escapeHtml(c.key)}" class="${cls}">${escapeHtml(c.label)}</button>`;
+            }).join('');
+        }
+
+        // Rebuild public platform chips
+        const platTabsEl = document.getElementById('platformTabs');
+        if (platTabsEl) {
+          platTabsEl.innerHTML = `<button type="button" data-platform="all" class="platform-tab px-3 py-1 rounded-full text-xs font-medium bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40 whitespace-nowrap transition">全部平台</button>` +
+            safe.platforms.map(p => {
+              const text = p.xinyuOnly ? `${p.label} (僅限周心語)` : p.label;
+              const attr = p.xinyuOnly ? ' data-xinyu-only="true"' : '';
+              return `<button type="button" data-platform="${escapeHtml(p.key)}"${attr} class="platform-tab px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-slate-300 border border-cosmo-border hover:text-white whitespace-nowrap transition">${escapeHtml(text)}</button>`;
+            }).join('');
+        }
 
         // Sync IG sub-filter labels
         const igLbl = (PLATFORM_META.instagram && PLATFORM_META.instagram.label) || 'IG';
@@ -3119,25 +3228,37 @@
           if (reelsIgBtn) reelsIgBtn.textContent = `${igLbl} REELS`;
         }
 
-        // Sync admin category & platform <select> options
+        // Rebuild admin <select> options (preserving current selection if valid)
         const catSelect = document.getElementById('inputCategory');
         if (catSelect) {
-          Array.from(catSelect.options).forEach(opt => {
-            if (CATEGORY_META[opt.value]) opt.textContent = CATEGORY_META[opt.value].label;
-          });
+          const prev = catSelect.value;
+          catSelect.innerHTML = safe.categories.map(c =>
+            `<option value="${escapeHtml(c.key)}">${escapeHtml(c.label)}</option>`
+          ).join('');
+          catSelect.value = CATEGORY_META[prev] ? prev : (safe.categories[0] ? safe.categories[0].key : '');
         }
         const platSelect = document.getElementById('inputPlatform');
         if (platSelect) {
-          Array.from(platSelect.options).forEach(opt => {
-            if (PLATFORM_META[opt.value]) {
-              if (opt.value === 'douyin' || opt.value === 'xiaohongshu') {
-                opt.textContent = `${PLATFORM_META[opt.value].label} (僅限周心語)`;
-              } else {
-                opt.textContent = PLATFORM_META[opt.value].label;
-              }
-            }
-          });
+          const prev = platSelect.value;
+          platSelect.innerHTML = safe.platforms.map(p => {
+            const text = p.xinyuOnly ? `${p.label} (僅限周心語)` : p.label;
+            return `<option value="${escapeHtml(p.key)}">${escapeHtml(text)}</option>`;
+          }).join('');
+          platSelect.value = PLATFORM_META[prev] ? prev : (safe.platforms[0] ? safe.platforms[0].key : '');
         }
+
+        syncPlatformTabStates();
+        renderTaxonomyManagerUI();
+      }
+
+      function persistAndRefreshTaxonomy(toastMsg) {
+        const next = normalizeLabelSettings(currentTaxonomy);
+        saveLabelSettings(next);
+        applyLabelSettings(next);
+        cloudSaveLabels(next);
+        renderPublic();
+        if (currentView === 'admin') renderAdminList();
+        if (toastMsg) showToast(toastMsg);
       }
 
       async function cloudSaveLabels(labels) {
@@ -3145,42 +3266,95 @@
         try {
           await fbDb.collection('triples_archive_meta').doc('labels').set(labels);
         } catch (e) {
-          showToast('雲端名稱設定儲存失敗');
+          showToast('雲端設定儲存失敗');
         }
+      }
+
+      if (addCatBtn) {
+        addCatBtn.addEventListener('click', () => {
+          const name = (newCatNameInput && newCatNameInput.value || '').trim();
+          if (!name) {
+            showToast('請先輸入新類型名稱');
+            return;
+          }
+          const colorKey = (newCatColorSelect && newCatColorSelect.value) || 'cyan';
+          const badge = CAT_COLOR_PRESETS[colorKey] || CAT_COLOR_PRESETS.cyan;
+          currentTaxonomy.categories.push({ key: makeCustomKey('cat'), label: name, badge });
+          if (newCatNameInput) newCatNameInput.value = '';
+          persistAndRefreshTaxonomy(`已新增類型「${name}」`);
+        });
+      }
+
+      if (addPlatBtn) {
+        addPlatBtn.addEventListener('click', () => {
+          const name = (newPlatNameInput && newPlatNameInput.value || '').trim();
+          if (!name) {
+            showToast('請先輸入新平台名稱');
+            return;
+          }
+          const color = PLAT_COLOR_CYCLE[currentTaxonomy.platforms.length % PLAT_COLOR_CYCLE.length];
+          const xinyuOnly = Boolean(newPlatXinyuOnly && newPlatXinyuOnly.checked);
+          currentTaxonomy.platforms.push({ key: makeCustomKey('plat'), label: name, icon: 'globe', color, xinyuOnly });
+          if (newPlatNameInput) newPlatNameInput.value = '';
+          if (newPlatXinyuOnly) newPlatXinyuOnly.checked = false;
+          persistAndRefreshTaxonomy(`已新增平台「${name}」`);
+        });
+      }
+
+      if (categoryManagerList) {
+        categoryManagerList.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-del-cat]');
+          if (!btn) return;
+          if (currentTaxonomy.categories.length <= 1) {
+            showToast('至少需要保留一個類型');
+            return;
+          }
+          const key = btn.dataset.delCat;
+          const target = currentTaxonomy.categories.find(c => c.key === key);
+          currentTaxonomy.categories = currentTaxonomy.categories.filter(c => c.key !== key);
+          persistAndRefreshTaxonomy(`已刪除類型「${target ? target.label : key}」`);
+        });
+      }
+
+      if (platformManagerList) {
+        platformManagerList.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-del-plat]');
+          if (!btn) return;
+          if (currentTaxonomy.platforms.length <= 1) {
+            showToast('至少需要保留一個平台');
+            return;
+          }
+          const key = btn.dataset.delPlat;
+          const target = currentTaxonomy.platforms.find(p => p.key === key);
+          currentTaxonomy.platforms = currentTaxonomy.platforms.filter(p => p.key !== key);
+          persistAndRefreshTaxonomy(`已刪除平台「${target ? target.label : key}」`);
+        });
       }
 
       if (labelSettingsForm) {
         labelSettingsForm.addEventListener('submit', (e) => {
           e.preventDefault();
-          const categoryLabels = {};
-          const platformLabels = {};
-          Object.keys(DEFAULT_LABEL_SETTINGS.categoryLabels).forEach(k => {
-            const inp = document.getElementById(`inputCatLabel_${k}`);
-            categoryLabels[k] = (inp && inp.value.trim()) || DEFAULT_LABEL_SETTINGS.categoryLabels[k];
+          document.querySelectorAll('.cat-name-input').forEach(inp => {
+            const key = inp.dataset.catKey;
+            const item = currentTaxonomy.categories.find(c => c.key === key);
+            if (item && inp.value.trim()) item.label = inp.value.trim();
           });
-          Object.keys(DEFAULT_LABEL_SETTINGS.platformLabels).forEach(k => {
-            const inp = document.getElementById(`inputPlatLabel_${k}`);
-            platformLabels[k] = (inp && inp.value.trim()) || DEFAULT_LABEL_SETTINGS.platformLabels[k];
+          document.querySelectorAll('.plat-name-input').forEach(inp => {
+            const key = inp.dataset.platKey;
+            const item = currentTaxonomy.platforms.find(p => p.key === key);
+            if (item && inp.value.trim()) item.label = inp.value.trim();
           });
-          const next = normalizeLabelSettings({ categoryLabels, platformLabels });
-          saveLabelSettings(next);
-          applyLabelSettings(next);
-          cloudSaveLabels(next);
-          renderPublic();
-          if (currentView === 'admin') renderAdminList();
-          showToast('已更新平台與類型名稱');
+          persistAndRefreshTaxonomy('已儲存類型與平台名稱變更');
         });
       }
 
       if (resetLabelSettingsBtn) {
         resetLabelSettingsBtn.addEventListener('click', () => {
-          const defaults = normalizeLabelSettings(DEFAULT_LABEL_SETTINGS);
-          saveLabelSettings(defaults);
-          applyLabelSettings(defaults);
-          cloudSaveLabels(defaults);
-          renderPublic();
-          if (currentView === 'admin') renderAdminList();
-          showToast('已恢復預設平台與類型名稱');
+          currentTaxonomy = {
+            categories: DEFAULT_CATEGORIES.map(c => ({ ...c })),
+            platforms: DEFAULT_PLATFORMS.map(p => ({ ...p }))
+          };
+          persistAndRefreshTaxonomy('已恢復預設類型與平台清單');
         });
       }
 
