@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>tripleS S11·S13·S15 Archive — SNS &amp; 綜藝整理站</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -83,9 +86,34 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+    #cloudSyncBar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      z-index: 999;
+      background: linear-gradient(90deg, transparent, #00f0ff, #bd00ff, transparent);
+      background-size: 50% 100%;
+      background-repeat: no-repeat;
+      animation: cloudSyncSlide 1.1s ease-in-out infinite;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+    #cloudSyncBar.is-done {
+      opacity: 0;
+      animation: none;
+    }
+    @keyframes cloudSyncSlide {
+      0% { background-position: -100% 0; }
+      100% { background-position: 200% 0; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-cyan-500/30 selection:text-cyan-200 relative">
+
+  <!-- Subtle non-blocking top cloud sync bar -->
+  <div id="cloudSyncBar" aria-hidden="true"></div>
 
   <!-- Full-page Dynamic Cyberpunk Background -->
   <div id="globalBgWrapper" class="fixed inset-0 -z-20 pointer-events-none overflow-hidden bg-[#04050a]">
@@ -171,6 +199,34 @@
       </div>
 
       <!-- Member Platform & SIGNAL Stats Bar -->
+      <script>
+        (function () {
+          try {
+            var raw = localStorage.getItem('triples_archive_settings_v1');
+            if (!raw) return;
+            var s = JSON.parse(raw);
+            if (!s) return;
+            var t = document.getElementById('siteTitleEl');
+            var st = document.getElementById('siteSubtitleEl');
+            var ht = document.getElementById('heroTitleEl');
+            var hst = document.getElementById('heroSubtitleEl');
+            var img = document.getElementById('siteLogoImg');
+            var txt = document.getElementById('siteLogoText');
+            if (t && s.siteTitle) {
+              t.textContent = s.siteTitle;
+              document.title = s.siteTitle + ' — SNS & 綜藝整理站';
+            }
+            if (st && typeof s.siteSubtitle === 'string') st.textContent = s.siteSubtitle;
+            if (ht && s.heroTitle) ht.textContent = s.heroTitle;
+            if (hst && typeof s.heroSubtitle === 'string') hst.textContent = s.heroSubtitle;
+            if (img && txt && s.logoUrl) {
+              img.src = s.logoUrl;
+              img.classList.remove('hidden');
+              txt.classList.add('hidden');
+            }
+          } catch (e) {}
+        })();
+      </script>
       <div id="memberStatsBar" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
 
       <!-- Filter & Search Controls -->
@@ -3137,35 +3193,59 @@
         }
       }
 
+      const cloudSyncBar = document.getElementById('cloudSyncBar');
+
+      function finishCloudSyncBar() {
+        if (cloudSyncBar) cloudSyncBar.classList.add('is-done');
+      }
+
       async function loadFromCloud() {
-        if (!fbDb) return;
+        if (!fbDb) {
+          finishCloudSyncBar();
+          return;
+        }
         try {
-          const snap = await fbDb.collection('triples_archive_items').get();
-          if (!snap.empty) {
-            const cloudItems = [];
-            snap.forEach(doc => cloudItems.push({ id: doc.id, ...doc.data() }));
-            cloudItems.sort((a, b) => compareItemsByDate(a, b, sortOrder ? sortOrder.value : 'asc'));
-            items = cloudItems;
-            saveItems();
-            renderPublic();
-            if (currentView === 'admin') renderAdminList();
-          }
-          const metaDoc = await fbDb.collection('triples_archive_meta').doc('settings').get();
-          if (metaDoc.exists) {
-            const nextSettings = { ...DEFAULT_SITE_SETTINGS, ...metaDoc.data() };
-            saveSiteSettings(nextSettings);
-            applySiteSettings(nextSettings);
-          }
-          const labelsDoc = await fbDb.collection('triples_archive_meta').doc('labels').get();
-          if (labelsDoc.exists) {
-            const nextLabels = normalizeLabelSettings(labelsDoc.data());
-            saveLabelSettings(nextLabels);
-            applyLabelSettings(nextLabels);
-            renderPublic();
-            if (currentView === 'admin') renderAdminList();
-          }
+          const metaTask = fbDb.collection('triples_archive_meta').doc('settings').get()
+            .then((metaDoc) => {
+              if (metaDoc.exists) {
+                const nextSettings = { ...DEFAULT_SITE_SETTINGS, ...metaDoc.data() };
+                saveSiteSettings(nextSettings);
+                applySiteSettings(nextSettings);
+              }
+            })
+            .catch(() => {});
+
+          const labelsTask = fbDb.collection('triples_archive_meta').doc('labels').get()
+            .then((labelsDoc) => {
+              if (labelsDoc.exists) {
+                const nextLabels = normalizeLabelSettings(labelsDoc.data());
+                saveLabelSettings(nextLabels);
+                applyLabelSettings(nextLabels);
+                renderPublic();
+                if (currentView === 'admin') renderAdminList();
+              }
+            })
+            .catch(() => {});
+
+          const itemsTask = fbDb.collection('triples_archive_items').get()
+            .then((snap) => {
+              if (!snap.empty) {
+                const cloudItems = [];
+                snap.forEach(doc => cloudItems.push({ id: doc.id, ...doc.data() }));
+                cloudItems.sort((a, b) => compareItemsByDate(a, b, sortOrder ? sortOrder.value : 'asc'));
+                items = cloudItems;
+                saveItems();
+                renderPublic();
+                if (currentView === 'admin') renderAdminList();
+              }
+            })
+            .catch(() => {});
+
+          await Promise.allSettled([metaTask, labelsTask, itemsTask]);
         } catch (e) {
           // Gracefully fall back to local items if offline or rules not ready
+        } finally {
+          finishCloudSyncBar();
         }
       }
 
@@ -3296,11 +3376,11 @@
       enforceXinyuPlatformInAdmin();
       syncPlatformTabStates();
       updateCloudStatusUI();
-      loadFromCloud();
       applyBgConfig(currentBg);
       applySiteSettings(loadSiteSettings());
       applyLabelSettings(loadLabelSettings());
       renderPublic();
+      loadFromCloud();
     })();
   </script>
 </body>
