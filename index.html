@@ -2254,35 +2254,67 @@
           .slice(0, 40) || 'triples_photo';
       }
 
+      function isIOSLike() {
+        return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      }
+
+      async function srcToBlob(src) {
+        if (src.startsWith('data:')) {
+          const parts = src.split(',');
+          const mimeMatch = parts[0].match(/:(.*?);/);
+          const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+          const bin = atob(parts[1] || '');
+          const len = bin.length;
+          const bytes = new Uint8Array(len);
+          for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+          return new Blob([bytes], { type: mime });
+        }
+        const res = await fetch(src);
+        if (!res.ok) throw new Error('fetch failed');
+        return await res.blob();
+      }
+
+      function triggerBlobDownload(blob, safeName) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = safeName;
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        // Delay revoke so Safari / mobile browsers finish reading the blob
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      }
+
       async function downloadImage(src, filename) {
         if (!src) return;
-        const safeName = filename || 'triples_photo.jpg';
-        if (src.startsWith('data:')) {
-          const a = document.createElement('a');
-          a.href = src;
-          a.download = safeName;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          showToast('已開始儲存照片');
-          return;
-        }
+        const safeName = (filename || 'triples_photo.jpg').replace(/[\\/:*?"<>|]+/g, '_');
         try {
-          const res = await fetch(src);
-          if (!res.ok) throw new Error('fetch failed');
-          const blob = await res.blob();
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = safeName;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          URL.revokeObjectURL(url);
-          showToast('已開始儲存照片');
+          const blob = await srcToBlob(src);
+          const ext = (blob.type && blob.type.includes('png')) ? '.png' : ((blob.type && blob.type.includes('webp')) ? '.webp' : '.jpg');
+          const finalName = /\.(jpg|jpeg|png|webp)$/i.test(safeName) ? safeName : safeName + ext;
+
+          // On iPad / iPhone Safari, native Share Sheet lets users tap "儲存影像" straight to Photos app
+          if (isIOSLike() && navigator.share && navigator.canShare) {
+            try {
+              const file = new File([blob], finalName, { type: blob.type || 'image/jpeg' });
+              if (navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], title: finalName });
+                return;
+              }
+            } catch (shareErr) {
+              if (shareErr && shareErr.name === 'AbortError') return;
+              // Fall through to blob download below if share sheet isn't available
+            }
+          }
+
+          triggerBlobDownload(blob, finalName);
+          showToast(isIOSLike() ? '已觸發下載，可至「檔案」→「下載項目」查看（或長按圖片儲存到相簿）' : '已開始下載照片');
         } catch (e) {
           window.open(src, '_blank', 'noopener,noreferrer');
-          showToast('已於新分頁開啟圖片，長按即可儲存');
+          showToast('已於新分頁開啟圖片，長按即可儲存到相簿');
         }
       }
 
@@ -2344,13 +2376,38 @@
         }
       });
 
-      saveAllPhotosBtn.addEventListener('click', () => {
+      saveAllPhotosBtn.addEventListener('click', async () => {
         const imgs = activeModalMedia.filter(m => m.type === 'image');
-        imgs.forEach((m, i) => {
-          setTimeout(() => {
-            downloadImage(m.src, `${activeModalTitle}_${i + 1}.jpg`);
-          }, i * 320);
-        });
+        if (!imgs.length) return;
+        const baseName = (activeModalTitle || 'triples_photo').replace(/[\\/:*?"<>|]+/g, '_');
+
+        // On iPad / iPhone, share all image files together so user can tap "儲存 X 張影像" straight to Photos
+        if (isIOSLike() && navigator.share && navigator.canShare) {
+          try {
+            const files = [];
+            for (let i = 0; i < imgs.length; i++) {
+              const blob = await srcToBlob(imgs[i].src);
+              const ext = (blob.type && blob.type.includes('png')) ? '.png' : ((blob.type && blob.type.includes('webp')) ? '.webp' : '.jpg');
+              files.push(new File([blob], `${baseName}_${i + 1}${ext}`, { type: blob.type || 'image/jpeg' }));
+            }
+            if (navigator.canShare({ files })) {
+              await navigator.share({ files, title: baseName });
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+
+        for (let i = 0; i < imgs.length; i++) {
+          try {
+            const blob = await srcToBlob(imgs[i].src);
+            const ext = (blob.type && blob.type.includes('png')) ? '.png' : ((blob.type && blob.type.includes('webp')) ? '.webp' : '.jpg');
+            triggerBlobDownload(blob, `${baseName}_${i + 1}${ext}`);
+            if (i < imgs.length - 1) await new Promise(r => setTimeout(r, 400));
+          } catch (e) {}
+        }
+        showToast(`已觸發下載 ${imgs.length} 張照片`);
       });
 
       clearQrBtn.addEventListener('click', () => {
