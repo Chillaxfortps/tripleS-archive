@@ -322,6 +322,14 @@
           <button type="button" data-cat="stage" class="cat-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap transition">舞台 / 其他</button>
           <button type="button" data-cat="mv" class="cat-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap transition">MV</button>
         </div>
+        <!-- Category Section Description Banner -->
+        <div id="categoryDescBanner" class="hidden rounded-xl bg-slate-950/75 border border-violet-500/35 px-4 py-3 flex items-start gap-2.5 mt-1">
+          <i data-lucide="info" class="w-4 h-4 text-violet-300 shrink-0 mt-0.5"></i>
+          <div class="space-y-0.5 min-w-0">
+            <div id="categoryDescTitle" class="text-xs font-semibold text-violet-200"></div>
+            <p id="categoryDescText" class="text-xs sm:text-sm text-slate-200 leading-relaxed whitespace-pre-line"></p>
+          </div>
+        </div>
       </div>
 
       <!-- Cards Grid -->
@@ -437,7 +445,8 @@
             <span class="text-xs font-semibold text-violet-300">類型 / 分類清單</span>
             <span id="catCountBadge" class="text-[11px] text-slate-400 font-mono-tech"></span>
           </div>
-          <div id="categoryManagerList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+          <div id="categoryManagerList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+          <p class="text-[11px] text-slate-500">可拖曳左側把手或點 ↑ / ↓ 調整類型顯示順序；填寫「板塊介紹」後，前台點選該類型時就會顯示在分類列下方。</p>
           <div class="flex flex-wrap items-center gap-2 pt-1">
             <input id="newCatNameInput" type="text" maxlength="24" placeholder="輸入新類型名稱（例：直拍、直播、雜誌）" class="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-fuchsia-400" />
             <select id="newCatColorSelect" class="px-3 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs text-slate-200 focus:outline-none focus:border-fuchsia-400">
@@ -1612,6 +1621,20 @@
 
       function renderPublic() {
         updateStats();
+        const catDescBanner = document.getElementById('categoryDescBanner');
+        const catDescTitle = document.getElementById('categoryDescTitle');
+        const catDescText = document.getElementById('categoryDescText');
+        if (catDescBanner && catDescTitle && catDescText) {
+          const cMeta = activeCategory !== 'all' ? CATEGORY_META[activeCategory] : null;
+          const cDesc = cMeta && cMeta.desc ? String(cMeta.desc).trim() : '';
+          if (cDesc) {
+            catDescTitle.textContent = `${cMeta.label} 板塊介紹`;
+            catDescText.textContent = cDesc;
+            catDescBanner.classList.remove('hidden');
+          } else {
+            catDescBanner.classList.add('hidden');
+          }
+        }
         const q = searchInput.value.trim().toLowerCase();
         const plat = activePlatform;
 
@@ -3160,11 +3183,11 @@
       const PLAT_COLOR_CYCLE = ['text-cyan-300', 'text-fuchsia-300', 'text-amber-300', 'text-emerald-300', 'text-sky-300', 'text-rose-300', 'text-violet-300'];
 
       const DEFAULT_CATEGORIES = [
-        { key: 'sns', label: '官方 SNS', badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' },
-        { key: 'variety', label: '團綜 / 真人秀', badge: 'bg-violet-500/15 text-violet-300 border-violet-500/30' },
-        { key: 'signal', label: 'SIGNAL 日常', badge: 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30' },
-        { key: 'stage', label: '舞台 / 其他', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
-        { key: 'mv', label: 'MV', badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30' }
+        { key: 'sns', label: '官方 SNS', badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30', desc: '' },
+        { key: 'variety', label: '團綜 / 真人秀', badge: 'bg-violet-500/15 text-violet-300 border-violet-500/30', desc: '' },
+        { key: 'signal', label: 'SIGNAL 日常', badge: 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30', desc: '' },
+        { key: 'stage', label: '舞台 / 其他', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30', desc: '' },
+        { key: 'mv', label: 'MV', badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30', desc: '' }
       ];
 
       const DEFAULT_PLATFORMS = [
@@ -3214,7 +3237,8 @@
                 .map(c => ({
                   key: String(c.key),
                   label: String(c.label).trim(),
-                  badge: c.badge || CAT_COLOR_PRESETS.cyan
+                  badge: c.badge || CAT_COLOR_PRESETS.cyan,
+                  desc: typeof c.desc === 'string' ? c.desc.trim() : ''
                 }))
             : DEFAULT_CATEGORIES.map(c => ({ ...c }));
 
@@ -3273,13 +3297,26 @@
 
         if (categoryManagerList) {
           const disableDel = currentTaxonomy.categories.length <= 1;
-          categoryManagerList.innerHTML = currentTaxonomy.categories.map(c => `
-            <div class="flex items-center gap-2 rounded-xl bg-slate-950/75 border border-cosmo-border px-2.5 py-1.5">
-              <span class="w-2.5 h-2.5 rounded-full shrink-0 border ${c.badge}"></span>
-              <input data-cat-key="${escapeHtml(c.key)}" type="text" maxlength="24" value="${escapeHtml(c.label)}" class="cat-name-input flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-white focus:outline-none" />
-              <button type="button" data-del-cat="${escapeHtml(c.key)}" title="刪除此類型" ${disableDel ? 'disabled' : ''} class="p-1 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 disabled:opacity-30 disabled:cursor-not-allowed transition shrink-0">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-              </button>
+          const totalCats = currentTaxonomy.categories.length;
+          categoryManagerList.innerHTML = currentTaxonomy.categories.map((c, idx) => `
+            <div draggable="true" data-drag-cat="${escapeHtml(c.key)}" class="cat-drag-card rounded-xl bg-slate-950/80 border border-cosmo-border p-2.5 space-y-2 transition">
+              <div class="flex items-center gap-1.5">
+                <span class="drag-handle cursor-grab active:cursor-grabbing text-slate-500 hover:text-violet-300 shrink-0" title="拖曳調整順序">
+                  <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+                </span>
+                <span class="w-2.5 h-2.5 rounded-full shrink-0 border ${c.badge}"></span>
+                <input data-cat-key="${escapeHtml(c.key)}" type="text" maxlength="24" value="${escapeHtml(c.label)}" class="cat-name-input flex-1 min-w-0 bg-transparent text-xs sm:text-sm font-medium text-white focus:outline-none" />
+                <button type="button" data-move-cat="${escapeHtml(c.key)}" data-dir="-1" title="往前移" ${idx === 0 ? 'disabled' : ''} class="p-1 rounded-lg text-slate-400 hover:text-violet-300 hover:bg-violet-500/10 disabled:opacity-25 disabled:cursor-not-allowed transition shrink-0">
+                  <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" data-move-cat="${escapeHtml(c.key)}" data-dir="1" title="往後移" ${idx === totalCats - 1 ? 'disabled' : ''} class="p-1 rounded-lg text-slate-400 hover:text-violet-300 hover:bg-violet-500/10 disabled:opacity-25 disabled:cursor-not-allowed transition shrink-0">
+                  <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" data-del-cat="${escapeHtml(c.key)}" title="刪除此類型" ${disableDel ? 'disabled' : ''} class="p-1 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 disabled:opacity-30 disabled:cursor-not-allowed transition shrink-0">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <input data-cat-desc-key="${escapeHtml(c.key)}" type="text" maxlength="200" value="${escapeHtml(c.desc || '')}" placeholder="板塊介紹（選填，前台切換至此類型時顯示）" class="cat-desc-input w-full px-2.5 py-1.5 rounded-lg bg-slate-900/80 border border-cosmo-border/80 text-[11px] sm:text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-violet-400" />
             </div>
           `).join('');
         }
@@ -3323,7 +3360,7 @@
         // Rebuild CATEGORY_META and PLATFORM_META in place
         Object.keys(CATEGORY_META).forEach(k => delete CATEGORY_META[k]);
         safe.categories.forEach(c => {
-          CATEGORY_META[c.key] = { label: c.label, badge: c.badge };
+          CATEGORY_META[c.key] = { label: c.label, badge: c.badge, desc: typeof c.desc === 'string' ? c.desc.trim() : '' };
         });
 
         Object.keys(PLATFORM_META).forEach(k => delete PLATFORM_META[k]);
@@ -3436,7 +3473,8 @@
           }
           const colorKey = (newCatColorSelect && newCatColorSelect.value) || 'cyan';
           const badge = CAT_COLOR_PRESETS[colorKey] || CAT_COLOR_PRESETS.cyan;
-          currentTaxonomy.categories.push({ key: makeCustomKey('cat'), label: name, badge });
+          captureCurrentTaxonomyInputs();
+          currentTaxonomy.categories.push({ key: makeCustomKey('cat'), label: name, badge, desc: '' });
           if (newCatNameInput) newCatNameInput.value = '';
           persistAndRefreshTaxonomy(`已新增類型「${name}」`);
         });
@@ -3460,17 +3498,83 @@
       }
 
       if (categoryManagerList) {
+        let draggedCatKey = null;
+
         categoryManagerList.addEventListener('click', (e) => {
+          const moveBtn = e.target.closest('[data-move-cat]');
+          if (moveBtn) {
+            captureCurrentTaxonomyInputs();
+            const key = moveBtn.dataset.moveCat;
+            const dir = parseInt(moveBtn.dataset.dir, 10);
+            const idx = currentTaxonomy.categories.findIndex(c => c.key === key);
+            const nextIdx = idx + dir;
+            if (idx >= 0 && nextIdx >= 0 && nextIdx < currentTaxonomy.categories.length) {
+              const [moved] = currentTaxonomy.categories.splice(idx, 1);
+              currentTaxonomy.categories.splice(nextIdx, 0, moved);
+              persistAndRefreshTaxonomy('已更新類型順序');
+            }
+            return;
+          }
           const btn = e.target.closest('[data-del-cat]');
           if (!btn) return;
           if (currentTaxonomy.categories.length <= 1) {
             showToast('至少需要保留一個類型');
             return;
           }
+          captureCurrentTaxonomyInputs();
           const key = btn.dataset.delCat;
           const target = currentTaxonomy.categories.find(c => c.key === key);
           currentTaxonomy.categories = currentTaxonomy.categories.filter(c => c.key !== key);
           persistAndRefreshTaxonomy(`已刪除類型「${target ? target.label : key}」`);
+        });
+
+        categoryManagerList.addEventListener('dragstart', (e) => {
+          const card = e.target.closest('[data-drag-cat]');
+          if (!card) return;
+          draggedCatKey = card.dataset.dragCat;
+          card.classList.add('opacity-50', 'border-violet-400');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', draggedCatKey);
+          }
+        });
+
+        categoryManagerList.addEventListener('dragover', (e) => {
+          const card = e.target.closest('[data-drag-cat]');
+          if (!card || !draggedCatKey) return;
+          e.preventDefault();
+          card.classList.add('ring-1', 'ring-violet-400');
+        });
+
+        categoryManagerList.addEventListener('dragleave', (e) => {
+          const card = e.target.closest('[data-drag-cat]');
+          if (card) card.classList.remove('ring-1', 'ring-violet-400');
+        });
+
+        categoryManagerList.addEventListener('drop', (e) => {
+          const targetCard = e.target.closest('[data-drag-cat]');
+          if (!targetCard || !draggedCatKey) return;
+          e.preventDefault();
+          targetCard.classList.remove('ring-1', 'ring-violet-400');
+          const targetKey = targetCard.dataset.dragCat;
+          if (targetKey && targetKey !== draggedCatKey) {
+            captureCurrentTaxonomyInputs();
+            const fromIdx = currentTaxonomy.categories.findIndex(c => c.key === draggedCatKey);
+            const toIdx = currentTaxonomy.categories.findIndex(c => c.key === targetKey);
+            if (fromIdx >= 0 && toIdx >= 0) {
+              const [moved] = currentTaxonomy.categories.splice(fromIdx, 1);
+              currentTaxonomy.categories.splice(toIdx, 0, moved);
+              persistAndRefreshTaxonomy('已調整類型顯示順序');
+            }
+          }
+          draggedCatKey = null;
+        });
+
+        categoryManagerList.addEventListener('dragend', () => {
+          draggedCatKey = null;
+          categoryManagerList.querySelectorAll('[data-drag-cat]').forEach(c => {
+            c.classList.remove('opacity-50', 'border-violet-400', 'ring-1', 'ring-violet-400');
+          });
         });
       }
 
@@ -3479,6 +3583,11 @@
           const key = inp.dataset.catKey;
           const item = currentTaxonomy.categories.find(c => c.key === key);
           if (item && inp.value.trim()) item.label = inp.value.trim();
+        });
+        document.querySelectorAll('.cat-desc-input').forEach(inp => {
+          const key = inp.dataset.catDescKey;
+          const item = currentTaxonomy.categories.find(c => c.key === key);
+          if (item) item.desc = inp.value.trim();
         });
         document.querySelectorAll('.plat-name-input').forEach(inp => {
           const key = inp.dataset.platKey;
