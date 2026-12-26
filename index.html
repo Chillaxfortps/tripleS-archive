@@ -1671,8 +1671,12 @@
             const videoList = Array.isArray(item.videos) ? item.videos : [];
             const photoCount = photoList.length;
             const videoCount = videoList.length;
-            const stageCoverSrc = item.coverImage || (photoCount > 0 ? photoList[0] : '');
-            const isStageWithCover = (item.category === 'stage' || item.category === 'mv') && Boolean(stageCoverSrc);
+            const ytThumbUrl = getYouTubeThumbnailUrl(item.url) || (videoCount > 0 ? getYouTubeThumbnailUrl(videoList[0]) : '');
+            const ytFallbackUrl = getYouTubeThumbnailUrl(item.url, 'hqdefault') || (videoCount > 0 ? getYouTubeThumbnailUrl(videoList[0], 'hqdefault') : '');
+            const manualCoverSrc = item.coverImage || ((item.category === 'stage' || item.category === 'mv') && photoCount > 0 ? photoList[0] : '');
+            const stageCoverSrc = manualCoverSrc || ytThumbUrl;
+            const isAutoYtCover = !manualCoverSrc && Boolean(ytThumbUrl);
+            const isStageWithCover = Boolean(stageCoverSrc) && (item.category === 'stage' || item.category === 'mv' || isAutoYtCover);
 
             if (isStageWithCover) {
               const coverSrc = stageCoverSrc;
@@ -1680,7 +1684,7 @@
                 return `
                   <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="card-hover group rounded-2xl border border-amber-500/35 overflow-hidden flex flex-col cursor-pointer">
                     <div class="relative aspect-video w-full bg-slate-950 overflow-hidden">
-                      <img src="${escapeHtml(coverSrc)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                      <img src="${escapeHtml(coverSrc)}" ${isAutoYtCover ? `data-yt-fallback="${escapeHtml(ytFallbackUrl)}" onerror="if(this.dataset.ytFallback){this.src=this.dataset.ytFallback;this.dataset.ytFallback='';}" onload="if(this.naturalWidth>0&&this.naturalWidth<=120&&this.dataset.ytFallback){this.src=this.dataset.ytFallback;this.dataset.ytFallback='';}"` : ''} alt="${escapeHtml(item.title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
                       <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent"></div>
                       <span class="absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-black/75 border border-amber-400/50 text-amber-300 flex items-center justify-center shadow-lg group-hover:scale-110 transition">
                         <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5"></i>
@@ -1708,7 +1712,7 @@
               return `
                 <button type="button" data-action="open-cosmo" data-id="${escapeHtml(item.id)}" class="card-hover group rounded-2xl border border-amber-500/35 overflow-hidden flex flex-col cursor-pointer text-left w-full">
                   <div class="relative aspect-video w-full bg-slate-950 overflow-hidden">
-                    <img src="${escapeHtml(coverSrc)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                    <img src="${escapeHtml(coverSrc)}" ${isAutoYtCover ? `data-yt-fallback="${escapeHtml(ytFallbackUrl)}" onerror="if(this.dataset.ytFallback){this.src=this.dataset.ytFallback;this.dataset.ytFallback='';}" onload="if(this.naturalWidth>0&&this.naturalWidth<=120&&this.dataset.ytFallback){this.src=this.dataset.ytFallback;this.dataset.ytFallback='';}"` : ''} alt="${escapeHtml(item.title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
                     <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent"></div>
                     <span class="absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-black/75 border border-amber-400/50 text-amber-300 flex items-center justify-center shadow-lg">
                       <i data-lucide="play" class="w-4 h-4 fill-current ml-0.5"></i>
@@ -2062,7 +2066,8 @@
         if (btn.dataset.action === 'save-cover') {
           e.preventDefault();
           e.stopPropagation();
-          const cover = item.coverImage || (Array.isArray(item.photos) && item.photos[0]) || '';
+          const ytThumb = getYouTubeThumbnailUrl(item.url, 'maxresdefault') || (Array.isArray(item.videos) && item.videos[0] ? getYouTubeThumbnailUrl(item.videos[0], 'maxresdefault') : '');
+          const cover = item.coverImage || (Array.isArray(item.photos) && item.photos[0]) || ytThumb || '';
           if (cover) downloadImage(cover, `${sanitizeFilename(item.title)}_cover.jpg`);
           return;
         }
@@ -2113,10 +2118,21 @@
         return s.startsWith('data:video/') || /\.(mp4|webm|mov|m4v)(\?|$)/i.test(s);
       }
 
-      function getYouTubeEmbedUrl(src) {
+      function getYouTubeVideoId(src) {
         const str = String(src || '');
-        const m = str.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/);
-        return m ? `https://www.youtube.com/embed/${m[1]}` : '';
+        const m = str.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/);
+        return m ? m[1] : '';
+      }
+
+      function getYouTubeThumbnailUrl(src, quality) {
+        const id = getYouTubeVideoId(src);
+        if (!id) return '';
+        return `https://img.youtube.com/vi/${id}/${quality || 'maxresdefault'}.jpg`;
+      }
+
+      function getYouTubeEmbedUrl(src) {
+        const id = getYouTubeVideoId(src);
+        return id ? `https://www.youtube.com/embed/${id}` : '';
       }
 
       function renderCosmoPreviews() {
