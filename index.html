@@ -169,12 +169,18 @@
           </button>
           <span id="soloMemberSignalBadge" class="px-3 py-1 rounded-full text-xs font-mono-tech font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">SIGNAL 0</span>
         </div>
-        <div class="space-y-1.5">
-          <div class="flex items-center gap-2.5 flex-wrap">
-            <span id="soloMemberCodeBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold border">S11</span>
-            <h2 id="soloMemberTitle" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight neon-text-glow">成員專屬頁面</h2>
+        <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+          <div id="soloMemberPhotoWrap" class="hidden w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border border-white/15 shadow-xl shrink-0 bg-slate-900">
+            <img id="soloMemberPhotoImg" src="" alt="成員照片" class="w-full h-full object-cover" />
           </div>
-          <p id="soloMemberSubtitle" class="text-xs sm:text-sm text-slate-300">僅顯示此成員的社群貼文、照片、影片與綜藝紀錄。</p>
+          <div class="space-y-1.5 min-w-0 flex-1">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span id="soloMemberCodeBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold border">S11</span>
+              <h2 id="soloMemberTitle" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight neon-text-glow">成員專屬頁面</h2>
+              <span id="soloMemberRevealBadge" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-mono-tech bg-slate-900/90 text-cyan-200 border border-cyan-500/30"></span>
+            </div>
+            <p id="soloMemberSubtitle" class="text-xs sm:text-sm text-slate-300">僅顯示此成員的社群貼文、照片、影片與綜藝紀錄。</p>
+          </div>
         </div>
         <div id="soloMemberStatsPills" class="flex flex-wrap gap-2"></div>
       </div>
@@ -274,6 +280,15 @@
             <button type="button" data-ig-type="all" class="ig-type-tab px-3 py-1 rounded-full text-xs font-medium bg-pink-500/20 text-pink-300 border border-pink-500/40 whitespace-nowrap transition">全部 IG</button>
             <button type="button" data-ig-type="post" class="ig-type-tab px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-slate-300 border border-cosmo-border hover:text-white whitespace-nowrap transition">IG POST</button>
             <button type="button" data-ig-type="reels" class="ig-type-tab px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-slate-300 border border-cosmo-border hover:text-white whitespace-nowrap transition">IG REELS</button>
+          </div>
+        </div>
+
+        <!-- Platform Section Description Banner -->
+        <div id="platformDescBanner" class="hidden rounded-xl bg-slate-950/75 border border-cyan-500/30 px-4 py-3 flex items-start gap-2.5">
+          <i data-lucide="info" class="w-4 h-4 text-cyan-300 shrink-0 mt-0.5"></i>
+          <div class="space-y-0.5 min-w-0">
+            <div id="platformDescTitle" class="text-xs font-semibold text-cyan-200"></div>
+            <p id="platformDescText" class="text-xs sm:text-sm text-slate-200 leading-relaxed whitespace-pre-line"></p>
           </div>
         </div>
 
@@ -447,7 +462,8 @@
             <span class="text-xs font-semibold text-cyan-300">平台清單</span>
             <span id="platCountBadge" class="text-[11px] text-slate-400 font-mono-tech"></span>
           </div>
-          <div id="platformManagerList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+          <div id="platformManagerList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+          <p class="text-[11px] text-slate-500">可拖曳左側把手或點 ↑ / ↓ 調整平台顯示順序；填寫「板塊介紹」後，前台點選該平台時就會顯示在上方。</p>
           <div class="flex flex-wrap items-center gap-2 pt-1">
             <input id="newPlatNameInput" type="text" maxlength="20" placeholder="輸入新平台名稱（例：B站、TikTok、Weverse）" class="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
             <label class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-950/60 border border-cosmo-border text-xs text-slate-300 cursor-pointer select-none">
@@ -465,6 +481,27 @@
           <button type="submit" class="px-4 py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 shrink-0">
             <i data-lucide="check" class="w-4 h-4"></i>
             <span>儲存名稱變更</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Member Profile Settings Panel (Reveal Date + Photo) -->
+      <form id="memberProfileSettingsForm" class="rounded-2xl bg-cosmo-card border border-cosmo-border p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cosmo-border/80 pb-3">
+          <div>
+            <h3 class="font-semibold text-sm sm:text-base text-white flex items-center gap-2">
+              <i data-lucide="user-round" class="w-4 h-4 text-emerald-400"></i>
+              <span>成員版面設定（公開時間 / 成員照片）</span>
+            </h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">設定會同步顯示在前台三位成員的統計卡片與點進去的個人專屬頁面，並儲存至 Firebase 雲端。</p>
+          </div>
+          <button id="resetMemberProfilesBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-300 hover:text-white transition">恢復預設公開時間</button>
+        </div>
+        <div id="memberProfileCardsWrap" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+        <div class="pt-2 border-t border-cosmo-border/70 flex justify-end">
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 shrink-0">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>儲存成員設定</span>
           </button>
         </div>
       </form>
@@ -1409,8 +1446,8 @@
       const MEMBER_DEFS = [
           {
             code: 'S11',
-            name: 'S11 琴音',
-            fullName: 'S11 琴音 Kotone',
+            name: '琴音',
+            fullName: '琴音 Kotone',
             accent: 'border-yellow-500/40',
             badge: 'bg-yellow-500/15 text-yellow-300 border-yellow-500/40',
             platforms: [
@@ -1424,8 +1461,8 @@
           },
           {
             code: 'S13',
-            name: 'S13 許念慈',
-            fullName: 'S13 許念慈 Nien',
+            name: '許念慈',
+            fullName: '許念慈 Nien',
             accent: 'border-orange-500/40',
             badge: 'bg-orange-500/15 text-orange-300 border-orange-500/40',
             platforms: [
@@ -1439,8 +1476,8 @@
           },
           {
             code: 'S15',
-            name: 'S15 周心語',
-            fullName: 'S15 周心語 Xinyu',
+            name: '周心語',
+            fullName: '周心語 Xinyu',
             accent: 'border-red-500/45',
             badge: 'bg-red-500/15 text-red-300 border-red-500/40',
             platforms: [
@@ -1477,6 +1514,28 @@
         soloMemberCodeBadge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold border ${def.badge}`;
         soloMemberCodeBadge.textContent = def.code;
         soloMemberTitle.textContent = def.fullName;
+        const prof = getMemberProfile(def.code);
+        const soloPhotoWrap = document.getElementById('soloMemberPhotoWrap');
+        const soloPhotoImg = document.getElementById('soloMemberPhotoImg');
+        const soloRevealBadge = document.getElementById('soloMemberRevealBadge');
+        if (soloPhotoWrap && soloPhotoImg) {
+          if (prof.photoUrl) {
+            soloPhotoImg.src = prof.photoUrl;
+            soloPhotoWrap.classList.remove('hidden');
+          } else {
+            soloPhotoImg.src = '';
+            soloPhotoWrap.classList.add('hidden');
+          }
+        }
+        if (soloRevealBadge) {
+          if (prof.revealDate) {
+            soloRevealBadge.textContent = `公開時間 ${prof.revealDate}`;
+            soloRevealBadge.classList.remove('hidden');
+          } else {
+            soloRevealBadge.textContent = '';
+            soloRevealBadge.classList.add('hidden');
+          }
+        }
         const memberItems = items.filter(i => Array.isArray(i.members) && i.members.includes(def.code));
         const signalCount = memberItems.filter(i => i.category === 'signal').length;
         soloMemberSignalBadge.textContent = `SIGNAL ${signalCount}`;
@@ -1521,11 +1580,23 @@
             return `<span class="px-2 py-0.5 rounded-md border text-[11px] font-mono-tech font-medium ${p.cls}">${escapeHtml(getStatPillLabel(p))} ${c}</span>`;
           }).join('');
 
+          const prof = getMemberProfile(def.code);
+          const avatarHtml = prof.photoUrl
+            ? `<img src="${escapeHtml(prof.photoUrl)}" alt="${escapeHtml(def.name)}" class="w-9 h-9 rounded-full object-cover border border-white/15 shrink-0" />`
+            : `<span class="w-9 h-9 rounded-full bg-slate-900 border ${def.accent} flex items-center justify-center text-[11px] font-bold text-slate-200 shrink-0">${def.code}</span>`;
+          const revealHtml = '';
+
           return `
             <button type="button" data-open-solo="${def.code}" class="card-hover group rounded-xl cyber-surface border ${def.accent} p-3.5 space-y-2.5 text-left w-full cursor-pointer">
               <div class="flex items-center justify-between gap-2 w-full">
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${def.badge}">${def.name}</span>
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  ${avatarHtml}
+                  <div class="min-w-0">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${def.badge} inline-block">${def.name}</span>
+                    ${revealHtml}
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
                   <span class="px-2 py-0.5 rounded-full text-[11px] font-mono-tech font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">SIGNAL ${signalCount}</span>
                   <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-500 group-hover:text-cyan-300 transition"></i>
                 </div>
@@ -1830,6 +1901,20 @@
             b.className = 'platform-tab px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-slate-300 border border-cosmo-border hover:text-white whitespace-nowrap transition';
           }
         });
+        const descBanner = document.getElementById('platformDescBanner');
+        const descTitle = document.getElementById('platformDescTitle');
+        const descText = document.getElementById('platformDescText');
+        if (descBanner && descTitle && descText) {
+          const pMeta = activePlatform !== 'all' ? PLATFORM_META[activePlatform] : null;
+          const desc = pMeta && pMeta.desc ? String(pMeta.desc).trim() : '';
+          if (desc) {
+            descTitle.textContent = `${pMeta.label} 板塊介紹`;
+            descText.textContent = desc;
+            descBanner.classList.remove('hidden');
+          } else {
+            descBanner.classList.add('hidden');
+          }
+        }
         const showIgSub = activePlatform === 'instagram';
         igSubFilterRow.classList.toggle('hidden', !showIgSub);
         if (!showIgSub) activeIgType = 'all';
@@ -3083,14 +3168,14 @@
       ];
 
       const DEFAULT_PLATFORMS = [
-        { key: 'instagram', label: 'IG', icon: 'instagram', color: 'text-pink-400', xinyuOnly: false },
-        { key: 'x', label: 'X', icon: 'twitter', color: 'text-sky-400', xinyuOnly: false },
-        { key: 'weibo', label: '微博', icon: 'message-circle', color: 'text-orange-400', xinyuOnly: false },
-        { key: 'douyin', label: '抖音', icon: 'music-2', color: 'text-teal-300', xinyuOnly: true },
-        { key: 'xiaohongshu', label: '小紅書', icon: 'book-open', color: 'text-rose-400', xinyuOnly: true },
-        { key: 'youtube', label: 'YouTube', icon: 'youtube', color: 'text-red-400', xinyuOnly: false },
-        { key: 'cosmoroom', label: 'Cosmo Room', icon: 'sparkles', color: 'text-cyan-300', xinyuOnly: false },
-        { key: 'other', label: '網頁連結', icon: 'globe', color: 'text-slate-300', xinyuOnly: false }
+        { key: 'instagram', label: 'IG', icon: 'instagram', color: 'text-pink-400', xinyuOnly: false, desc: '' },
+        { key: 'x', label: 'X', icon: 'twitter', color: 'text-sky-400', xinyuOnly: false, desc: '' },
+        { key: 'weibo', label: '微博', icon: 'message-circle', color: 'text-orange-400', xinyuOnly: false, desc: '' },
+        { key: 'douyin', label: '抖音', icon: 'music-2', color: 'text-teal-300', xinyuOnly: true, desc: '' },
+        { key: 'xiaohongshu', label: '小紅書', icon: 'book-open', color: 'text-rose-400', xinyuOnly: true, desc: '' },
+        { key: 'youtube', label: 'YouTube', icon: 'youtube', color: 'text-red-400', xinyuOnly: false, desc: '' },
+        { key: 'cosmoroom', label: 'Cosmo Room', icon: 'sparkles', color: 'text-cyan-300', xinyuOnly: false, desc: '' },
+        { key: 'other', label: '網頁連結', icon: 'globe', color: 'text-slate-300', xinyuOnly: false, desc: '' }
       ];
 
       const DEFAULT_LABEL_SETTINGS = {
@@ -3141,7 +3226,8 @@
                   label: String(p.label).trim(),
                   icon: p.icon || 'globe',
                   color: p.color || 'text-cyan-300',
-                  xinyuOnly: Boolean(p.xinyuOnly || p.key === 'douyin' || p.key === 'xiaohongshu')
+                  xinyuOnly: Boolean(p.xinyuOnly || p.key === 'douyin' || p.key === 'xiaohongshu'),
+                  desc: typeof p.desc === 'string' ? p.desc.trim() : ''
                 }))
             : DEFAULT_PLATFORMS.map(p => ({ ...p }));
 
@@ -3200,14 +3286,27 @@
 
         if (platformManagerList) {
           const disableDel = currentTaxonomy.platforms.length <= 1;
-          platformManagerList.innerHTML = currentTaxonomy.platforms.map(p => `
-            <div class="flex items-center gap-2 rounded-xl bg-slate-950/75 border border-cosmo-border px-2.5 py-1.5">
-              <span class="w-2 h-2 rounded-full bg-current shrink-0 ${p.color || 'text-cyan-300'}"></span>
-              <input data-plat-key="${escapeHtml(p.key)}" type="text" maxlength="20" value="${escapeHtml(p.label)}" class="plat-name-input flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-white focus:outline-none" />
-              ${p.xinyuOnly ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/25 shrink-0">S15</span>' : ''}
-              <button type="button" data-del-plat="${escapeHtml(p.key)}" title="刪除此平台" ${disableDel ? 'disabled' : ''} class="p-1 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 disabled:opacity-30 disabled:cursor-not-allowed transition shrink-0">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-              </button>
+          const total = currentTaxonomy.platforms.length;
+          platformManagerList.innerHTML = currentTaxonomy.platforms.map((p, idx) => `
+            <div draggable="true" data-drag-plat="${escapeHtml(p.key)}" class="plat-drag-card rounded-xl bg-slate-950/80 border border-cosmo-border p-2.5 space-y-2 transition">
+              <div class="flex items-center gap-1.5">
+                <span class="drag-handle cursor-grab active:cursor-grabbing text-slate-500 hover:text-cyan-300 shrink-0" title="拖曳調整順序">
+                  <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+                </span>
+                <span class="w-2 h-2 rounded-full bg-current shrink-0 ${p.color || 'text-cyan-300'}"></span>
+                <input data-plat-key="${escapeHtml(p.key)}" type="text" maxlength="20" value="${escapeHtml(p.label)}" class="plat-name-input flex-1 min-w-0 bg-transparent text-xs sm:text-sm font-medium text-white focus:outline-none" />
+                ${p.xinyuOnly ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/25 shrink-0">S15</span>' : ''}
+                <button type="button" data-move-plat="${escapeHtml(p.key)}" data-dir="-1" title="往前移" ${idx === 0 ? 'disabled' : ''} class="p-1 rounded-lg text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 disabled:opacity-25 disabled:cursor-not-allowed transition shrink-0">
+                  <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" data-move-plat="${escapeHtml(p.key)}" data-dir="1" title="往後移" ${idx === total - 1 ? 'disabled' : ''} class="p-1 rounded-lg text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 disabled:opacity-25 disabled:cursor-not-allowed transition shrink-0">
+                  <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" data-del-plat="${escapeHtml(p.key)}" title="刪除此平台" ${disableDel ? 'disabled' : ''} class="p-1 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 disabled:opacity-30 disabled:cursor-not-allowed transition shrink-0">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <input data-plat-desc-key="${escapeHtml(p.key)}" type="text" maxlength="200" value="${escapeHtml(p.desc || '')}" placeholder="板塊介紹（選填，前台切換至此平台時顯示）" class="plat-desc-input w-full px-2.5 py-1.5 rounded-lg bg-slate-900/80 border border-cosmo-border/80 text-[11px] sm:text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
             </div>
           `).join('');
         }
@@ -3233,7 +3332,8 @@
             label: p.label,
             icon: p.icon || 'globe',
             color: p.color || 'text-cyan-300',
-            xinyuOnly: Boolean(p.xinyuOnly)
+            xinyuOnly: Boolean(p.xinyuOnly),
+            desc: typeof p.desc === 'string' ? p.desc.trim() : ''
           };
         });
 
@@ -3351,7 +3451,8 @@
           }
           const color = PLAT_COLOR_CYCLE[currentTaxonomy.platforms.length % PLAT_COLOR_CYCLE.length];
           const xinyuOnly = Boolean(newPlatXinyuOnly && newPlatXinyuOnly.checked);
-          currentTaxonomy.platforms.push({ key: makeCustomKey('plat'), label: name, icon: 'globe', color, xinyuOnly });
+          captureCurrentTaxonomyInputs();
+          currentTaxonomy.platforms.push({ key: makeCustomKey('plat'), label: name, icon: 'globe', color, xinyuOnly, desc: '' });
           if (newPlatNameInput) newPlatNameInput.value = '';
           if (newPlatXinyuOnly) newPlatXinyuOnly.checked = false;
           persistAndRefreshTaxonomy(`已新增平台「${name}」`);
@@ -3373,35 +3474,110 @@
         });
       }
 
+      function captureCurrentTaxonomyInputs() {
+        document.querySelectorAll('.cat-name-input').forEach(inp => {
+          const key = inp.dataset.catKey;
+          const item = currentTaxonomy.categories.find(c => c.key === key);
+          if (item && inp.value.trim()) item.label = inp.value.trim();
+        });
+        document.querySelectorAll('.plat-name-input').forEach(inp => {
+          const key = inp.dataset.platKey;
+          const item = currentTaxonomy.platforms.find(p => p.key === key);
+          if (item && inp.value.trim()) item.label = inp.value.trim();
+        });
+        document.querySelectorAll('.plat-desc-input').forEach(inp => {
+          const key = inp.dataset.platDescKey;
+          const item = currentTaxonomy.platforms.find(p => p.key === key);
+          if (item) item.desc = inp.value.trim();
+        });
+      }
+
       if (platformManagerList) {
+        let draggedPlatKey = null;
+
         platformManagerList.addEventListener('click', (e) => {
+          const moveBtn = e.target.closest('[data-move-plat]');
+          if (moveBtn) {
+            captureCurrentTaxonomyInputs();
+            const key = moveBtn.dataset.movePlat;
+            const dir = parseInt(moveBtn.dataset.dir, 10);
+            const idx = currentTaxonomy.platforms.findIndex(p => p.key === key);
+            const nextIdx = idx + dir;
+            if (idx >= 0 && nextIdx >= 0 && nextIdx < currentTaxonomy.platforms.length) {
+              const [moved] = currentTaxonomy.platforms.splice(idx, 1);
+              currentTaxonomy.platforms.splice(nextIdx, 0, moved);
+              persistAndRefreshTaxonomy('已更新平台順序');
+            }
+            return;
+          }
           const btn = e.target.closest('[data-del-plat]');
           if (!btn) return;
           if (currentTaxonomy.platforms.length <= 1) {
             showToast('至少需要保留一個平台');
             return;
           }
+          captureCurrentTaxonomyInputs();
           const key = btn.dataset.delPlat;
           const target = currentTaxonomy.platforms.find(p => p.key === key);
           currentTaxonomy.platforms = currentTaxonomy.platforms.filter(p => p.key !== key);
           persistAndRefreshTaxonomy(`已刪除平台「${target ? target.label : key}」`);
+        });
+
+        platformManagerList.addEventListener('dragstart', (e) => {
+          const card = e.target.closest('[data-drag-plat]');
+          if (!card) return;
+          draggedPlatKey = card.dataset.dragPlat;
+          card.classList.add('opacity-50', 'border-cyan-400');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', draggedPlatKey);
+          }
+        });
+
+        platformManagerList.addEventListener('dragover', (e) => {
+          const card = e.target.closest('[data-drag-plat]');
+          if (!card || !draggedPlatKey) return;
+          e.preventDefault();
+          card.classList.add('ring-1', 'ring-cyan-400');
+        });
+
+        platformManagerList.addEventListener('dragleave', (e) => {
+          const card = e.target.closest('[data-drag-plat]');
+          if (card) card.classList.remove('ring-1', 'ring-cyan-400');
+        });
+
+        platformManagerList.addEventListener('drop', (e) => {
+          const targetCard = e.target.closest('[data-drag-plat]');
+          if (!targetCard || !draggedPlatKey) return;
+          e.preventDefault();
+          targetCard.classList.remove('ring-1', 'ring-cyan-400');
+          const targetKey = targetCard.dataset.dragPlat;
+          if (targetKey && targetKey !== draggedPlatKey) {
+            captureCurrentTaxonomyInputs();
+            const fromIdx = currentTaxonomy.platforms.findIndex(p => p.key === draggedPlatKey);
+            const toIdx = currentTaxonomy.platforms.findIndex(p => p.key === targetKey);
+            if (fromIdx >= 0 && toIdx >= 0) {
+              const [moved] = currentTaxonomy.platforms.splice(fromIdx, 1);
+              currentTaxonomy.platforms.splice(toIdx, 0, moved);
+              persistAndRefreshTaxonomy('已調整平台顯示順序');
+            }
+          }
+          draggedPlatKey = null;
+        });
+
+        platformManagerList.addEventListener('dragend', () => {
+          draggedPlatKey = null;
+          platformManagerList.querySelectorAll('[data-drag-plat]').forEach(c => {
+            c.classList.remove('opacity-50', 'border-cyan-400', 'ring-1', 'ring-cyan-400');
+          });
         });
       }
 
       if (labelSettingsForm) {
         labelSettingsForm.addEventListener('submit', (e) => {
           e.preventDefault();
-          document.querySelectorAll('.cat-name-input').forEach(inp => {
-            const key = inp.dataset.catKey;
-            const item = currentTaxonomy.categories.find(c => c.key === key);
-            if (item && inp.value.trim()) item.label = inp.value.trim();
-          });
-          document.querySelectorAll('.plat-name-input').forEach(inp => {
-            const key = inp.dataset.platKey;
-            const item = currentTaxonomy.platforms.find(p => p.key === key);
-            if (item && inp.value.trim()) item.label = inp.value.trim();
-          });
-          persistAndRefreshTaxonomy('已儲存類型與平台名稱變更');
+          captureCurrentTaxonomyInputs();
+          persistAndRefreshTaxonomy('已儲存類型、平台名稱與板塊介紹');
         });
       }
 
@@ -3412,6 +3588,188 @@
             platforms: DEFAULT_PLATFORMS.map(p => ({ ...p }))
           };
           persistAndRefreshTaxonomy('已恢復預設類型與平台清單');
+        });
+      }
+
+      const MEMBER_PROFILES_KEY = 'triples_archive_members_v1';
+      const DEFAULT_MEMBER_PROFILES = {
+        S11: { revealDate: '2023.01.02', photoUrl: '' },
+        S13: { revealDate: '2023.03.20', photoUrl: '' },
+        S15: { revealDate: '2023.07.02', photoUrl: '' }
+      };
+
+      const memberProfileSettingsForm = document.getElementById('memberProfileSettingsForm');
+      const memberProfileCardsWrap = document.getElementById('memberProfileCardsWrap');
+      const resetMemberProfilesBtn = document.getElementById('resetMemberProfilesBtn');
+
+      function normalizeMemberProfiles(raw) {
+        const out = {};
+        ['S11', 'S13', 'S15'].forEach(code => {
+          const item = (raw && raw[code]) || {};
+          out[code] = {
+            revealDate: typeof item.revealDate === 'string' ? item.revealDate.trim() : DEFAULT_MEMBER_PROFILES[code].revealDate,
+            photoUrl: typeof item.photoUrl === 'string' ? item.photoUrl.trim() : ''
+          };
+        });
+        return out;
+      }
+
+      function loadMemberProfiles() {
+        try {
+          const raw = localStorage.getItem(MEMBER_PROFILES_KEY);
+          if (raw) return normalizeMemberProfiles(JSON.parse(raw));
+        } catch (e) {}
+        return normalizeMemberProfiles(DEFAULT_MEMBER_PROFILES);
+      }
+
+      let memberProfiles = loadMemberProfiles();
+
+      function saveMemberProfiles(next) {
+        memberProfiles = normalizeMemberProfiles(next);
+        try {
+          localStorage.setItem(MEMBER_PROFILES_KEY, JSON.stringify(memberProfiles));
+        } catch (e) {}
+      }
+
+      function getMemberProfile(code) {
+        return memberProfiles[code] || DEFAULT_MEMBER_PROFILES[code] || { revealDate: '', photoUrl: '' };
+      }
+
+      function compressMemberAvatar(dataUrl, callback) {
+        const img = new Image();
+        img.onload = () => {
+          const maxSize = 360;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxSize || h > maxSize) {
+            if (w >= h) {
+              h = Math.round((h * maxSize) / w);
+              w = maxSize;
+            } else {
+              w = Math.round((w * maxSize) / h);
+              h = maxSize;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          callback(canvas.toDataURL('image/jpeg', 0.82));
+        };
+        img.onerror = () => callback(dataUrl);
+        img.src = dataUrl;
+      }
+
+      function renderMemberProfileManagerUI() {
+        if (!memberProfileCardsWrap) return;
+        memberProfileCardsWrap.innerHTML = MEMBER_DEFS.map(def => {
+          const prof = getMemberProfile(def.code);
+          const previewHtml = prof.photoUrl
+            ? `<img src="${escapeHtml(prof.photoUrl)}" alt="${escapeHtml(def.name)}" class="w-14 h-14 rounded-2xl object-cover border border-white/15 shrink-0" />`
+            : `<div class="w-14 h-14 rounded-2xl bg-slate-900 border ${def.accent} flex items-center justify-center text-xs font-bold text-slate-300 shrink-0">${def.code}</div>`;
+          const urlVal = prof.photoUrl && !prof.photoUrl.startsWith('data:') ? prof.photoUrl : '';
+          return `
+            <div class="rounded-xl bg-slate-950/75 border ${def.accent} p-3.5 space-y-3">
+              <div class="flex items-center gap-3">
+                ${previewHtml}
+                <div class="min-w-0">
+                  <span class="px-2 py-0.5 rounded-full text-xs font-bold border ${def.badge}">${def.name}</span>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                    <label class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-cosmo-border text-[11px] text-cyan-200 cursor-pointer transition">
+                      <span>上傳照片</span>
+                      <input type="file" accept="image/*" data-member-photo-file="${def.code}" class="hidden" />
+                    </label>
+                    ${prof.photoUrl ? `<button type="button" data-clear-member-photo="${def.code}" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] text-rose-300 transition">清除</button>` : ''}
+                  </div>
+                </div>
+              </div>
+              <div class="space-y-1">
+                <label class="block text-[11px] text-slate-400">公開時間</label>
+                <input type="text" data-member-reveal="${def.code}" value="${escapeHtml(prof.revealDate)}" placeholder="例：2023.01.02" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-cosmo-border text-xs text-white font-mono-tech focus:outline-none focus:border-emerald-400" />
+              </div>
+              <div class="space-y-1">
+                <label class="block text-[11px] text-slate-400">或貼上照片網址（選填）</label>
+                <input type="url" data-member-photo-url="${def.code}" value="${escapeHtml(urlVal)}" placeholder="https://..." class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-cosmo-border text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400" />
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      async function cloudSaveMemberProfiles(next) {
+        if (!fbDb || !currentUser) return;
+        try {
+          await fbDb.collection('triples_archive_meta').doc('members').set(next);
+        } catch (e) {
+          showToast('雲端成員設定儲存失敗');
+        }
+      }
+
+      if (memberProfileCardsWrap) {
+        memberProfileCardsWrap.addEventListener('change', (e) => {
+          const fileInput = e.target.closest('[data-member-photo-file]');
+          if (!fileInput) return;
+          const code = fileInput.dataset.memberPhotoFile;
+          const file = fileInput.files && fileInput.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            compressMemberAvatar(String(reader.result || ''), (compressed) => {
+              memberProfiles[code] = { ...getMemberProfile(code), photoUrl: compressed };
+              renderMemberProfileManagerUI();
+              showToast(`已載入 ${code} 成員照片（請按「儲存成員設定」）`);
+            });
+            fileInput.value = '';
+          };
+          reader.readAsDataURL(file);
+        });
+
+        memberProfileCardsWrap.addEventListener('click', (e) => {
+          const clearBtn = e.target.closest('[data-clear-member-photo]');
+          if (!clearBtn) return;
+          const code = clearBtn.dataset.clearMemberPhoto;
+          memberProfiles[code] = { ...getMemberProfile(code), photoUrl: '' };
+          renderMemberProfileManagerUI();
+        });
+      }
+
+      if (memberProfileSettingsForm) {
+        memberProfileSettingsForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const next = {};
+          ['S11', 'S13', 'S15'].forEach(code => {
+            const revealInp = document.querySelector(`[data-member-reveal="${code}"]`);
+            const urlInp = document.querySelector(`[data-member-photo-url="${code}"]`);
+            const current = getMemberProfile(code);
+            const urlVal = urlInp ? urlInp.value.trim() : '';
+            next[code] = {
+              revealDate: revealInp ? revealInp.value.trim() : current.revealDate,
+              photoUrl: urlVal ? urlVal : (current.photoUrl && current.photoUrl.startsWith('data:') ? current.photoUrl : '')
+            };
+          });
+          saveMemberProfiles(next);
+          cloudSaveMemberProfiles(memberProfiles);
+          renderMemberProfileManagerUI();
+          renderPublic();
+          showToast('已儲存成員公開時間與照片');
+        });
+      }
+
+      if (resetMemberProfilesBtn) {
+        resetMemberProfilesBtn.addEventListener('click', () => {
+          const next = {};
+          ['S11', 'S13', 'S15'].forEach(code => {
+            next[code] = {
+              revealDate: DEFAULT_MEMBER_PROFILES[code].revealDate,
+              photoUrl: getMemberProfile(code).photoUrl
+            };
+          });
+          saveMemberProfiles(next);
+          cloudSaveMemberProfiles(memberProfiles);
+          renderMemberProfileManagerUI();
+          renderPublic();
+          showToast('已恢復預設成員公開時間');
         });
       }
 
@@ -3472,7 +3830,17 @@
             })
             .catch(() => {});
 
-          await Promise.allSettled([metaTask, labelsTask, itemsTask]);
+          const membersTask = fbDb.collection('triples_archive_meta').doc('members').get()
+            .then((membersDoc) => {
+              if (membersDoc.exists) {
+                saveMemberProfiles(membersDoc.data());
+                renderMemberProfileManagerUI();
+                renderPublic();
+              }
+            })
+            .catch(() => {});
+
+          await Promise.allSettled([metaTask, labelsTask, membersTask, itemsTask]);
         } catch (e) {
           // Gracefully fall back to local items if offline or rules not ready
         } finally {
@@ -3610,6 +3978,7 @@
       applyBgConfig(currentBg);
       applySiteSettings(loadSiteSettings());
       applyLabelSettings(loadLabelSettings());
+      renderMemberProfileManagerUI();
       renderPublic();
       loadFromCloud();
     })();
