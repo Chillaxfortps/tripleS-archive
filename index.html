@@ -660,6 +660,16 @@
                 <input id="inputCosmoVideoUrl" type="url" placeholder="或貼上影片網址（.mp4 / YouTube / 雲端連結）" class="flex-1 px-3 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
                 <button id="addCosmoVideoUrlBtn" type="button" class="px-3 py-2 rounded-xl bg-cyan-600/90 hover:bg-cyan-500 text-white text-xs font-semibold transition shrink-0">加入影片</button>
               </div>
+              <!-- Live Firestore 1 MiB Payload Size Meter -->
+              <div id="itemSizeMeterWrap" class="rounded-lg bg-slate-950/75 border border-cosmo-border/80 px-3 py-2 space-y-1.5">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span id="itemSizeStatusText" class="text-slate-300">目前單篇容量</span>
+                  <span id="itemSizeValueText" class="font-mono-tech text-cyan-300">0 KB / 950 KB</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                  <div id="itemSizeBarFill" class="h-full rounded-full bg-cyan-400 transition-all duration-200" style="width: 0%;"></div>
+                </div>
+              </div>
               <div id="cosmoPreviewGrid" class="hidden grid grid-cols-3 gap-2 pt-1"></div>
             </div>
 
@@ -711,6 +721,11 @@
               <label id="noteFieldLabel" for="inputNote" class="block text-xs font-medium text-slate-300">備註說明</label>
               <textarea id="inputNote" rows="2" placeholder="記錄出演成員、看點或字幕資訊..." class="w-full px-3.5 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-sm text-white placeholder-slate-500 focus:outline-none focus:border-violet-500 resize-none"></textarea>
             </div>
+
+            <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-950/75 border border-cosmo-border text-xs text-slate-200 cursor-pointer hover:border-amber-500/40 select-none">
+              <input id="inputHidden" type="checkbox" class="accent-amber-400 rounded" />
+              <span>暫時在前台隱藏此項目（僅後台可見，隨時可恢復顯示）</span>
+            </label>
 
             <button type="submit" id="submitBtn" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 text-white text-sm font-semibold shadow-lg shadow-violet-500/20 transition flex items-center justify-center gap-2">
               <i data-lucide="save" class="w-4 h-4"></i>
@@ -1545,7 +1560,7 @@
             soloRevealBadge.classList.add('hidden');
           }
         }
-        const memberItems = items.filter(i => Array.isArray(i.members) && i.members.includes(def.code));
+        const memberItems = items.filter(i => !i.hidden && Array.isArray(i.members) && i.members.includes(def.code));
         const signalCount = memberItems.filter(i => i.category === 'signal').length;
         soloMemberSignalBadge.textContent = `SIGNAL ${signalCount}`;
         soloMemberSubtitle.textContent = `共收錄 ${memberItems.length} 筆專屬內容（含照片 / 影片 / 綜藝 / 舞台）。`;
@@ -1582,7 +1597,7 @@
 
       function updateStats() {
         memberStatsBar.innerHTML = MEMBER_DEFS.map(def => {
-          const memberItems = items.filter(i => Array.isArray(i.members) && i.members.includes(def.code));
+          const memberItems = items.filter(i => !i.hidden && Array.isArray(i.members) && i.members.includes(def.code));
           const signalCount = memberItems.filter(i => i.category === 'signal').length;
           const platPills = def.platforms.map(p => {
             const c = countMemberPlatform(memberItems, p.key);
@@ -1639,6 +1654,7 @@
         const plat = activePlatform;
 
         const filtered = items.filter(item => {
+          if (item.hidden) return false;
           if (activeCategory !== 'all' && item.category !== activeCategory) return false;
           if (activeMember !== 'all' && !(Array.isArray(item.members) && item.members.includes(activeMember))) return false;
           const fy = filterYear.value;
@@ -1816,10 +1832,12 @@
         adminList.innerHTML = filtered.map(item => {
           const cat = CATEGORY_META[item.category] || { label: item.category || '未分類', badge: 'bg-slate-700/30 text-slate-300 border-slate-600/40' };
           const p = PLATFORM_META[item.platform] || PLATFORM_META.other;
+          const isHidden = Boolean(item.hidden);
           return `
-            <div class="py-3 flex items-start justify-between gap-3">
+            <div class="py-3 flex items-start justify-between gap-3 ${isHidden ? 'opacity-65' : ''}">
               <div class="min-w-0 space-y-1">
                 <div class="flex items-center gap-2 flex-wrap">
+                  ${isHidden ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 inline-flex items-center gap-1"><i data-lucide="eye-off" class="w-3 h-3"></i>已隱藏</span>' : ''}
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-medium border ${cat.badge}">${cat.label}</span>
                   <span class="text-[11px] font-medium ${p.color}">${getPlatformDisplayLabel(item)}</span>
                   ${item.dateOrEp ? `<span class="text-[11px] text-slate-400">· ${escapeHtml(item.dateOrEp)}</span>` : ''}
@@ -1833,6 +1851,9 @@
                 ${item.url ? `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="block text-xs text-slate-400 hover:text-cyan-400 truncate">${escapeHtml(item.url)}</a>` : `<span class="block text-xs text-slate-500">無外部網址（使用二維碼掃描）</span>`}
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-admin-action="toggle-hide" data-id="${escapeHtml(item.id)}" class="p-2 rounded-lg ${isHidden ? 'bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300' : 'bg-slate-900 hover:bg-slate-800 border border-cosmo-border text-slate-300 hover:text-amber-200'} transition" title="${isHidden ? '恢復前台顯示' : '暫時隱藏（僅後台可見）'}">
+                  <i data-lucide="${isHidden ? 'eye' : 'eye-off'}" class="w-3.5 h-3.5"></i>
+                </button>
                 <button type="button" data-admin-action="edit" data-id="${escapeHtml(item.id)}" class="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-cosmo-border text-slate-300 hover:text-white transition" title="編輯">
                   <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                 </button>
@@ -1849,6 +1870,8 @@
       function resetForm() {
         editItemId.value = '';
         itemForm.reset();
+        const hidCb = document.getElementById('inputHidden');
+        if (hidCb) hidCb.checked = false;
         adminYear.value = '';
         adminMonth.value = '';
         syncDayOptions(adminYear, adminMonth, adminDay, 'Day');
@@ -2135,11 +2158,67 @@
         return id ? `https://www.youtube.com/embed/${id}` : '';
       }
 
+      const SAFE_DOC_LIMIT_BYTES = 950 * 1024; // Safe buffer below Firestore's 1 MiB (1,048,576 B) limit
+
+      function estimateByteSize(obj) {
+        try {
+          const str = JSON.stringify(obj);
+          return new Blob([str]).size;
+        } catch (e) {
+          return 0;
+        }
+      }
+
+      function updateItemSizeMeter() {
+        const wrap = document.getElementById('itemSizeMeterWrap');
+        const statusEl = document.getElementById('itemSizeStatusText');
+        const valEl = document.getElementById('itemSizeValueText');
+        const fillEl = document.getElementById('itemSizeBarFill');
+        if (!wrap || !statusEl || !valEl || !fillEl) return;
+
+        const draft = {
+          photos: currentCosmoPhotos,
+          videos: currentCosmoVideos,
+          coverImage: currentStageCoverData || '',
+          qrCode: currentQrData || '',
+          note: (inputNote && inputNote.value) || '',
+          title: (inputTitle && inputTitle.value) || ''
+        };
+        const bytes = estimateByteSize(draft);
+        const kb = Math.round(bytes / 1024);
+        const maxKb = Math.round(SAFE_DOC_LIMIT_BYTES / 1024);
+        const pct = Math.min(100, Math.round((bytes / SAFE_DOC_LIMIT_BYTES) * 100));
+
+        valEl.textContent = `${kb} KB / ${maxKb} KB`;
+        fillEl.style.width = `${pct}%`;
+
+        if (bytes > SAFE_DOC_LIMIT_BYTES) {
+          statusEl.textContent = '已超過單篇雲端上限，請刪減照片或改貼影片網址';
+          statusEl.className = 'text-rose-300 font-semibold';
+          valEl.className = 'font-mono-tech text-rose-300 font-semibold';
+          fillEl.className = 'h-full rounded-full bg-rose-500 transition-all duration-200';
+          wrap.className = 'rounded-lg bg-rose-500/10 border border-rose-500/50 px-3 py-2 space-y-1.5';
+        } else if (pct >= 75) {
+          statusEl.textContent = '接近單篇上限（建議拆篇或改貼網址）';
+          statusEl.className = 'text-amber-200 font-medium';
+          valEl.className = 'font-mono-tech text-amber-300';
+          fillEl.className = 'h-full rounded-full bg-amber-400 transition-all duration-200';
+          wrap.className = 'rounded-lg bg-amber-500/10 border border-amber-500/40 px-3 py-2 space-y-1.5';
+        } else {
+          statusEl.textContent = '目前單篇容量（安全範圍）';
+          statusEl.className = 'text-slate-300';
+          valEl.className = 'font-mono-tech text-cyan-300';
+          fillEl.className = 'h-full rounded-full bg-cyan-400 transition-all duration-200';
+          wrap.className = 'rounded-lg bg-slate-950/75 border border-cosmo-border/80 px-3 py-2 space-y-1.5';
+        }
+      }
+
       function renderCosmoPreviews() {
         const pLen = currentCosmoPhotos.length;
         const vLen = currentCosmoVideos.length;
         cosmoPhotoCountLabel.textContent = `${pLen} 圖 · ${vLen} 影`;
         clearCosmoPhotosBtn.classList.toggle('hidden', pLen + vLen === 0);
+        updateItemSizeMeter();
         if (pLen + vLen === 0) {
           cosmoPreviewGrid.innerHTML = '';
           cosmoPreviewGrid.classList.add('hidden');
@@ -2168,7 +2247,7 @@
       function compressCosmoPhoto(dataUrl, callback) {
         const img = new Image();
         img.onload = () => {
-          const maxDim = 960;
+          const maxDim = 800;
           let w = img.width;
           let h = img.height;
           if (w > maxDim || h > maxDim) {
@@ -2186,7 +2265,12 @@
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, w, h);
           try {
-            callback(canvas.toDataURL('image/jpeg', 0.78));
+            let out = canvas.toDataURL('image/jpeg', 0.72);
+            // If still large (> ~180 KB in base64), do a gentler second pass so more photos fit under 1 MiB
+            if (out.length > 185000) {
+              out = canvas.toDataURL('image/jpeg', 0.56);
+            }
+            callback(out);
           } catch (e) {
             callback(dataUrl);
           }
@@ -2451,6 +2535,7 @@
           stageCoverPreviewImg.src = '';
           stageCoverPreviewWrap.classList.add('hidden');
         }
+        if (typeof updateItemSizeMeter === 'function') updateItemSizeMeter();
       }
 
       inputStageCoverFile.addEventListener('change', (e) => {
@@ -2654,7 +2739,7 @@
       inputPlatform.addEventListener('change', enforceXinyuPlatformInAdmin);
       inputCategory.addEventListener('change', enforceXinyuPlatformInAdmin);
 
-      itemForm.addEventListener('submit', (e) => {
+      itemForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const platVal = inputPlatform.value;
         const noteText = inputNote.value.trim();
@@ -2695,11 +2780,10 @@
         const igType = platVal === 'instagram' ? (igTypeChecked ? igTypeChecked.value : 'post') : '';
 
         const existingId = editItemId.value;
-        if (existingId) {
-          const idx = items.findIndex(i => i.id === existingId);
-          if (idx !== -1) {
-            items[idx] = {
-              ...items[idx],
+        const candidateItem = existingId
+          ? {
+              ...(items.find(i => i.id === existingId) || {}),
+              id: existingId,
               url,
               title,
               category: inputCategory.value,
@@ -2712,33 +2796,59 @@
               coverImage,
               photos,
               videos,
-              note: noteText
+              note: noteText,
+              hidden: Boolean(document.getElementById('inputHidden') && document.getElementById('inputHidden').checked)
+            }
+          : {
+              id: 'item-' + Date.now(),
+              url,
+              title,
+              category: inputCategory.value,
+              platform: inputPlatform.value,
+              igType,
+              members,
+              dateOrEp: inputDate.value.trim(),
+              tags,
+              qrCode,
+              coverImage,
+              photos,
+              videos,
+              note: noteText,
+              hidden: Boolean(document.getElementById('inputHidden') && document.getElementById('inputHidden').checked),
+              watched: false,
+              favorite: false
             };
-            cloudSaveItem(items[idx]);
-            showToast('已更新項目內容');
+
+        const payloadBytes = estimateByteSize(candidateItem);
+        if (payloadBytes > SAFE_DOC_LIMIT_BYTES && fbDb && currentUser) {
+          const kb = Math.round(payloadBytes / 1024);
+          updateItemSizeMeter();
+          showToast(`單篇容量約 ${kb} KB，超過上限（約 950 KB），請刪減幾張照片或改貼影片網址`);
+          return;
+        }
+
+        const saveBtn = itemForm.querySelector('button[type="submit"]');
+        if (saveBtn) saveBtn.disabled = true;
+        let cloudRes = { ok: false, reason: 'not-logged-in' };
+        try {
+          if (fbDb && currentUser) {
+            cloudRes = await cloudSaveItem(candidateItem);
+            if (!cloudRes.ok) {
+              // Do not pretend it saved to the cloud if Firestore rejected it
+              return;
+            }
           }
+        } finally {
+          if (saveBtn) saveBtn.disabled = false;
+        }
+
+        if (existingId) {
+          const idx = items.findIndex(i => i.id === existingId);
+          if (idx !== -1) items[idx] = candidateItem;
+          showToast(cloudRes.ok ? '已更新並同步至雲端' : '已更新項目內容（僅本機）');
         } else {
-          const newItem = {
-            id: 'item-' + Date.now(),
-            url,
-            title,
-            category: inputCategory.value,
-            platform: inputPlatform.value,
-            igType,
-            members,
-            dateOrEp: inputDate.value.trim(),
-            tags,
-            qrCode,
-            coverImage,
-            photos,
-            videos,
-            note: noteText,
-            watched: false,
-            favorite: false
-          };
-          items.unshift(newItem);
-          cloudSaveItem(newItem);
-          showToast('已新增至 tripleS 資料庫');
+          items.unshift(candidateItem);
+          showToast(cloudRes.ok ? '已新增並同步至雲端' : '已新增至資料庫（僅本機）');
         }
 
         saveItems();
@@ -2749,15 +2859,38 @@
 
       cancelEditBtn.addEventListener('click', resetForm);
 
-      adminList.addEventListener('click', (e) => {
+      adminList.addEventListener('click', async (e) => {
         const btn = e.target.closest('button[data-admin-action]');
         if (!btn) return;
         const id = btn.dataset.id;
         const item = items.find(i => i.id === id);
         if (!item) return;
 
+        if (btn.dataset.adminAction === 'toggle-hide') {
+          item.hidden = !item.hidden;
+          saveItems();
+          renderAdminList();
+          updateStats();
+          renderPublic();
+          if (fbDb && currentUser) {
+            const res = await cloudSaveItem(item);
+            if (!res.ok) {
+              item.hidden = !item.hidden;
+              saveItems();
+              renderAdminList();
+              updateStats();
+              renderPublic();
+              return;
+            }
+          }
+          showToast(item.hidden ? '已在前台隱藏此項目（僅後台可見）' : '已恢復於前台顯示');
+          return;
+        }
+
         if (btn.dataset.adminAction === 'edit') {
           editItemId.value = item.id;
+          const hidCb = document.getElementById('inputHidden');
+          if (hidCb) hidCb.checked = Boolean(item.hidden);
           inputUrl.value = item.url;
           inputTitle.value = item.title;
           inputCategory.value = item.category;
@@ -3169,11 +3302,24 @@
       }
 
       async function cloudSaveItem(item) {
-        if (!fbDb || !currentUser) return;
+        if (!fbDb || !currentUser) return { ok: false, reason: 'not-logged-in' };
+        const bytes = estimateByteSize(item);
+        if (bytes > 1000 * 1024) {
+          const kb = Math.round(bytes / 1024);
+          showToast(`雲端寫入失敗：單篇容量約 ${kb} KB，已超過 1 MB 上限（請刪減照片或拆篇）`);
+          return { ok: false, reason: 'too-large', kb };
+        }
         try {
           await fbDb.collection('triples_archive_items').doc(item.id).set(item);
+          return { ok: true };
         } catch (e) {
-          showToast('雲端寫入失敗，請確認 Firestore 安全規則與登入信箱');
+          const msg = String((e && (e.code || e.message)) || '');
+          if (msg.includes('invalid-argument') || msg.toLowerCase().includes('size') || msg.toLowerCase().includes('maximum')) {
+            showToast('雲端寫入失敗：照片或影片容量超過單篇 1 MB 上限');
+            return { ok: false, reason: 'too-large' };
+          }
+          showToast('雲端寫入失敗，請確認網路連線或 Firestore 規則');
+          return { ok: false, reason: 'error' };
         }
       }
 
