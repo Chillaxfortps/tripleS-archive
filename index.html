@@ -1294,9 +1294,20 @@
 
       function saveItems() {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+          const serialized = JSON.stringify(items);
+          // Avoid hitting Safari's ~5 MB localStorage cap (which leaves stale 18-item snapshots behind)
+          if (serialized.length > 3.5 * 1024 * 1024) {
+            if (typeof fbDb !== 'undefined' && fbDb) {
+              localStorage.removeItem(STORAGE_KEY);
+            }
+            return;
+          }
+          localStorage.setItem(STORAGE_KEY, serialized);
         } catch (e) {
-          // Ignore storage errors
+          // Clear stale snapshot if quota exceeded while connected to Firebase
+          try {
+            if (typeof fbDb !== 'undefined' && fbDb) localStorage.removeItem(STORAGE_KEY);
+          } catch (e2) {}
         }
       }
 
@@ -1520,7 +1531,7 @@
       function countMemberPlatform(memberItems, pKey) {
         if (pKey === 'ig_post') return memberItems.filter(i => i.platform === 'instagram' && getItemIgType(i) === 'post').length;
         if (pKey === 'ig_reels') return memberItems.filter(i => i.platform === 'instagram' && getItemIgType(i) === 'reels').length;
-        return memberItems.filter(i => i.platform === pKey).length;
+        return memberItems.filter(i => String(i.platform || '').trim() === pKey).length;
       }
 
       function renderSoloHeader() {
@@ -1560,11 +1571,15 @@
             soloRevealBadge.classList.add('hidden');
           }
         }
-        const memberItems = items.filter(i => !i.hidden && Array.isArray(i.members) && i.members.includes(def.code));
+        const memberItems = items.filter(i => !i.hidden && !(PLATFORM_META[i.platform] && PLATFORM_META[i.platform].hidden) && Array.isArray(i.members) && i.members.some(m => String(m).trim().toUpperCase() === def.code));
         const signalCount = memberItems.filter(i => i.category === 'signal').length;
         soloMemberSignalBadge.textContent = `SIGNAL ${signalCount}`;
         soloMemberSubtitle.textContent = `共收錄 ${memberItems.length} 筆專屬內容（含照片 / 影片 / 綜藝 / 舞台）。`;
-        soloMemberStatsPills.innerHTML = def.platforms.map(p => {
+        const isPlatHidden = (k) => {
+          const mapped = (k === 'ig_post' || k === 'ig_reels') ? 'instagram' : k;
+          return Boolean(PLATFORM_META[mapped] && PLATFORM_META[mapped].hidden);
+        };
+        soloMemberStatsPills.innerHTML = def.platforms.filter(p => !isPlatHidden(p.key)).map(p => {
           const c = countMemberPlatform(memberItems, p.key);
           return `<span class="px-2.5 py-1 rounded-lg border text-xs font-mono-tech font-medium ${p.cls}">${escapeHtml(getStatPillLabel(p))} ${c}</span>`;
         }).join('');
@@ -1597,9 +1612,12 @@
 
       function updateStats() {
         memberStatsBar.innerHTML = MEMBER_DEFS.map(def => {
-          const memberItems = items.filter(i => !i.hidden && Array.isArray(i.members) && i.members.includes(def.code));
+          const memberItems = items.filter(i => !i.hidden && !(PLATFORM_META[i.platform] && PLATFORM_META[i.platform].hidden) && Array.isArray(i.members) && i.members.some(m => String(m).trim().toUpperCase() === def.code));
           const signalCount = memberItems.filter(i => i.category === 'signal').length;
-          const platPills = def.platforms.map(p => {
+          const platPills = def.platforms.filter(p => {
+            const mapped = (p.key === 'ig_post' || p.key === 'ig_reels') ? 'instagram' : p.key;
+            return !(PLATFORM_META[mapped] && PLATFORM_META[mapped].hidden);
+          }).map(p => {
             const c = countMemberPlatform(memberItems, p.key);
             return `<span class="px-2 py-0.5 rounded-md border text-[11px] font-mono-tech font-medium ${p.cls}">${escapeHtml(getStatPillLabel(p))} ${c}</span>`;
           }).join('');
@@ -1655,6 +1673,7 @@
 
         const filtered = items.filter(item => {
           if (item.hidden) return false;
+          if (PLATFORM_META[item.platform] && PLATFORM_META[item.platform].hidden) return false;
           if (activeCategory !== 'all' && item.category !== activeCategory) return false;
           if (activeMember !== 'all' && !(Array.isArray(item.members) && item.members.includes(activeMember))) return false;
           const fy = filterYear.value;
@@ -3413,7 +3432,8 @@
                   icon: p.icon || 'globe',
                   color: p.color || 'text-cyan-300',
                   xinyuOnly: Boolean(p.xinyuOnly || p.key === 'douyin' || p.key === 'xiaohongshu'),
-                  desc: typeof p.desc === 'string' ? p.desc.trim() : ''
+                  desc: typeof p.desc === 'string' ? p.desc.trim() : '',
+                  hidden: Boolean(p.hidden)
                 }))
             : DEFAULT_PLATFORMS.map(p => ({ ...p }));
 
@@ -3487,7 +3507,7 @@
           const disableDel = currentTaxonomy.platforms.length <= 1;
           const total = currentTaxonomy.platforms.length;
           platformManagerList.innerHTML = currentTaxonomy.platforms.map((p, idx) => `
-            <div draggable="true" data-drag-plat="${escapeHtml(p.key)}" class="plat-drag-card rounded-xl bg-slate-950/80 border border-cosmo-border p-2.5 space-y-2 transition">
+            <div draggable="true" data-drag-plat="${escapeHtml(p.key)}" class="plat-drag-card rounded-xl bg-slate-950/80 border ${p.hidden ? 'border-amber-500/40 opacity-65' : 'border-cosmo-border'} p-2.5 space-y-2 transition">
               <div class="flex items-center gap-1.5">
                 <span class="drag-handle cursor-grab active:cursor-grabbing text-slate-500 hover:text-cyan-300 shrink-0" title="拖曳調整順序">
                   <i data-lucide="grip-vertical" class="w-4 h-4"></i>
@@ -3500,6 +3520,10 @@
                 </button>
                 <button type="button" data-move-plat="${escapeHtml(p.key)}" data-dir="1" title="往後移" ${idx === total - 1 ? 'disabled' : ''} class="p-1 rounded-lg text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 disabled:opacity-25 disabled:cursor-not-allowed transition shrink-0">
                   <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                </button>
+                ${p.hidden ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/35 shrink-0">已隱藏</span>' : ''}
+                <button type="button" data-toggle-hide-plat="${escapeHtml(p.key)}" title="${p.hidden ? '恢復前台顯示此平台' : '在前台隱藏整個平台'}" class="p-1 rounded-lg ${p.hidden ? 'text-amber-300 bg-amber-500/15 hover:bg-amber-500/25' : 'text-slate-400 hover:text-amber-300 hover:bg-amber-500/10'} transition shrink-0">
+                  <i data-lucide="${p.hidden ? 'eye' : 'eye-off'}" class="w-3.5 h-3.5"></i>
                 </button>
                 <button type="button" data-del-plat="${escapeHtml(p.key)}" title="刪除此平台" ${disableDel ? 'disabled' : ''} class="p-1 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 disabled:opacity-30 disabled:cursor-not-allowed transition shrink-0">
                   <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
@@ -3532,7 +3556,8 @@
             icon: p.icon || 'globe',
             color: p.color || 'text-cyan-300',
             xinyuOnly: Boolean(p.xinyuOnly),
-            desc: typeof p.desc === 'string' ? p.desc.trim() : ''
+            desc: typeof p.desc === 'string' ? p.desc.trim() : '',
+            hidden: Boolean(p.hidden)
           };
         });
 
@@ -3540,7 +3565,7 @@
         if (activeCategory !== 'all' && !CATEGORY_META[activeCategory]) {
           activeCategory = 'all';
         }
-        if (activePlatform !== 'all' && !PLATFORM_META[activePlatform]) {
+        if (activePlatform !== 'all' && (!PLATFORM_META[activePlatform] || PLATFORM_META[activePlatform].hidden)) {
           activePlatform = 'all';
         }
 
@@ -3563,7 +3588,7 @@
         const platTabsEl = document.getElementById('platformTabs');
         if (platTabsEl) {
           platTabsEl.innerHTML = `<button type="button" data-platform="all" class="platform-tab px-3 py-1 rounded-full text-xs font-medium bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40 whitespace-nowrap transition">全部平台</button>` +
-            safe.platforms.map(p => {
+            safe.platforms.filter(p => !p.hidden).map(p => {
               const text = p.xinyuOnly ? `${p.label} (僅限周心語)` : p.label;
               const attr = p.xinyuOnly ? ' data-xinyu-only="true"' : '';
               return `<button type="button" data-platform="${escapeHtml(p.key)}"${attr} class="platform-tab px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-slate-300 border border-cosmo-border hover:text-white whitespace-nowrap transition">${escapeHtml(text)}</button>`;
@@ -3597,7 +3622,8 @@
         if (platSelect) {
           const prev = platSelect.value;
           platSelect.innerHTML = safe.platforms.map(p => {
-            const text = p.xinyuOnly ? `${p.label} (僅限周心語)` : p.label;
+            const base = p.xinyuOnly ? `${p.label} (僅限周心語)` : p.label;
+            const text = p.hidden ? `${base} (已隱藏)` : base;
             return `<option value="${escapeHtml(p.key)}">${escapeHtml(text)}</option>`;
           }).join('');
           platSelect.value = PLATFORM_META[prev] ? prev : (safe.platforms[0] ? safe.platforms[0].key : '');
@@ -3778,6 +3804,17 @@
               const [moved] = currentTaxonomy.platforms.splice(idx, 1);
               currentTaxonomy.platforms.splice(nextIdx, 0, moved);
               persistAndRefreshTaxonomy('已更新平台順序');
+            }
+            return;
+          }
+          const hideBtn = e.target.closest('[data-toggle-hide-plat]');
+          if (hideBtn) {
+            captureCurrentTaxonomyInputs();
+            const key = hideBtn.dataset.toggleHidePlat;
+            const target = currentTaxonomy.platforms.find(p => p.key === key);
+            if (target) {
+              target.hidden = !target.hidden;
+              persistAndRefreshTaxonomy(target.hidden ? `已隱藏「${target.label}」平台（僅後台可見）` : `已恢復顯示「${target.label}」平台`);
             }
             return;
           }
@@ -4087,7 +4124,8 @@
             })
             .catch(() => {});
 
-          const itemsTask = fbDb.collection('triples_archive_items').get()
+          const itemsTask = fbDb.collection('triples_archive_items').get({ source: 'server' })
+            .catch(() => fbDb.collection('triples_archive_items').get())
             .then((snap) => {
               if (!snap.empty) {
                 const cloudItems = [];
@@ -4095,11 +4133,14 @@
                 cloudItems.sort((a, b) => compareItemsByDate(a, b, sortOrder ? sortOrder.value : 'asc'));
                 items = cloudItems;
                 saveItems();
+                updateStats();
                 renderPublic();
                 if (currentView === 'admin') renderAdminList();
               }
             })
-            .catch(() => {});
+            .catch(() => {
+              showToast('讀取雲端資料失敗，請檢查網路連線');
+            });
 
           const membersTask = fbDb.collection('triples_archive_meta').doc('members').get()
             .then((membersDoc) => {
