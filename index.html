@@ -718,6 +718,21 @@
             </div>
 
             <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <label for="inputPartLabel" class="block text-xs font-medium text-slate-300">分篇標記（選填，貼文拆成多篇時用）</label>
+                <div class="flex items-center gap-1 flex-wrap justify-end" id="partLabelQuickBtns">
+                  <button type="button" data-part-val="" class="px-2 py-0.5 rounded-md bg-slate-900 hover:bg-slate-800 border border-cosmo-border text-[10px] text-slate-300 transition">無</button>
+                  <button type="button" data-part-val="1/2" class="px-2 py-0.5 rounded-md bg-slate-900 hover:bg-cyan-500/20 border border-cyan-500/35 text-[10px] font-mono-tech text-cyan-300 transition">1/2</button>
+                  <button type="button" data-part-val="2/2" class="px-2 py-0.5 rounded-md bg-slate-900 hover:bg-cyan-500/20 border border-cyan-500/35 text-[10px] font-mono-tech text-cyan-300 transition">2/2</button>
+                  <button type="button" data-part-val="1/3" class="px-2 py-0.5 rounded-md bg-slate-900 hover:bg-cyan-500/20 border border-cyan-500/35 text-[10px] font-mono-tech text-cyan-300 transition">1/3</button>
+                  <button type="button" data-part-val="2/3" class="px-2 py-0.5 rounded-md bg-slate-900 hover:bg-cyan-500/20 border border-cyan-500/35 text-[10px] font-mono-tech text-cyan-300 transition">2/3</button>
+                  <button type="button" data-part-val="3/3" class="px-2 py-0.5 rounded-md bg-slate-900 hover:bg-cyan-500/20 border border-cyan-500/35 text-[10px] font-mono-tech text-cyan-300 transition">3/3</button>
+                </div>
+              </div>
+              <input id="inputPartLabel" type="text" placeholder="例：1/2、2/2（同日期會自動照順序排好）" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+            </div>
+
+            <div class="space-y-1.5">
               <label id="noteFieldLabel" for="inputNote" class="block text-xs font-medium text-slate-300">備註說明</label>
               <textarea id="inputNote" rows="2" placeholder="記錄出演成員、看點或字幕資訊..." class="w-full px-3.5 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-sm text-white placeholder-slate-500 focus:outline-none focus:border-violet-500 resize-none"></textarea>
             </div>
@@ -794,6 +809,7 @@
               <span>Cosmo Room</span>
             </span>
             <span id="cosmoModalDate" class="font-mono-tech text-cyan-200/85"></span>
+            <span id="cosmoModalPartBadge" class="hidden px-1.5 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/45 text-[10px] font-mono-tech font-semibold text-cyan-200"></span>
           </div>
           <p id="cosmoModalCaption" class="text-sm text-slate-100 whitespace-pre-line leading-relaxed"></p>
         </div>
@@ -1230,6 +1246,7 @@
       const cosmoModal = document.getElementById('cosmoModal');
       const closeCosmoModalBtn = document.getElementById('closeCosmoModalBtn');
       const cosmoModalDate = document.getElementById('cosmoModalDate');
+      const cosmoModalPartBadge = document.getElementById('cosmoModalPartBadge');
       const cosmoModalCaption = document.getElementById('cosmoModalCaption');
       const cosmoModalGallery = document.getElementById('cosmoModalGallery');
       const cosmoModalMainImg = document.getElementById('cosmoModalMainImg');
@@ -1259,6 +1276,16 @@
       const inputPlatform = document.getElementById('inputPlatform');
       const inputDate = document.getElementById('inputDate');
       const inputTags = document.getElementById('inputTags');
+      const inputPartLabel = document.getElementById('inputPartLabel');
+      const partLabelQuickBtns = document.getElementById('partLabelQuickBtns');
+      if (partLabelQuickBtns && inputPartLabel) {
+        partLabelQuickBtns.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-part-val]');
+          if (!btn) return;
+          inputPartLabel.value = btn.dataset.partVal || '';
+          inputPartLabel.focus();
+        });
+      }
       const inputNote = document.getElementById('inputNote');
 
       const adminSearchInput = document.getElementById('adminSearchInput');
@@ -1469,13 +1496,37 @@
         return Number(`${parts.year}${parts.month}${parts.day || '00'}`);
       }
 
+      function parsePartSortKey(label) {
+        const s = String(label || '').trim();
+        if (!s) return null;
+        const m = s.match(/(\d+)\s*\/\s*(\d+)/);
+        if (m) return Number(m[1]) * 1000 + Number(m[2]);
+        const n = s.match(/\d+/);
+        return n ? Number(n[0]) * 1000 : null;
+      }
+
+      function renderPartBadge(item) {
+        const label = String(item && item.partLabel ? item.partLabel : '').trim();
+        if (!label) return '';
+        return `<span class="px-1.5 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/40 text-[10px] font-mono-tech font-semibold text-cyan-200 leading-none">${escapeHtml(label)}</span>`;
+      }
+
       function compareItemsByDate(a, b, order) {
         const ka = getItemDateSortKey(a);
         const kb = getItemDateSortKey(b);
         if (ka === null && kb === null) return String(a.title || '').localeCompare(String(b.title || ''));
         if (ka === null) return 1;
         if (kb === null) return -1;
-        return order === 'desc' ? kb - ka : ka - kb;
+        if (ka !== kb) return order === 'desc' ? kb - ka : ka - kb;
+        const pa = parsePartSortKey(a.partLabel);
+        const pb = parsePartSortKey(b.partLabel);
+        if (pa !== null && pb !== null && pa !== pb) return pa - pb;
+        if (pa !== null && pb === null) return -1;
+        if (pa === null && pb !== null) return 1;
+        if (a.partLabel && b.partLabel && a.partLabel !== b.partLabel) {
+          return String(a.partLabel).localeCompare(String(b.partLabel));
+        }
+        return String(a.title || '').localeCompare(String(b.title || ''));
       }
 
       const MEMBER_DEFS = [
@@ -1734,7 +1785,7 @@
                           <i data-lucide="${p.icon}" class="w-4 h-4"></i>
                           <span>${getPlatformDisplayLabel(item)}</span>
                         </span>
-                        <span class="font-mono-tech text-xs text-cyan-300/85">${escapeHtml(item.dateOrEp || '—')}</span>
+                        <span class="inline-flex items-center gap-1.5 shrink-0">${renderPartBadge(item)}<span class="font-mono-tech text-xs text-cyan-300/85">${escapeHtml(item.dateOrEp || '—')}</span></span>
                       </div>
                       <div class="flex items-start justify-between gap-3">
                         <h3 class="font-semibold text-base text-white group-hover:text-amber-300 transition leading-snug line-clamp-2">${escapeHtml(item.title)}</h3>
@@ -1759,7 +1810,7 @@
                         <i data-lucide="${p.icon}" class="w-4 h-4"></i>
                         <span>${getPlatformDisplayLabel(item)}</span>
                       </span>
-                      <span class="font-mono-tech text-xs text-cyan-300/85">${escapeHtml(item.dateOrEp || '—')}</span>
+                      <span class="inline-flex items-center gap-1.5 shrink-0">${renderPartBadge(item)}<span class="font-mono-tech text-xs text-cyan-300/85">${escapeHtml(item.dateOrEp || '—')}</span></span>
                     </div>
                     <div class="flex items-start justify-between gap-3 w-full">
                       <h3 class="font-semibold text-base text-white group-hover:text-amber-300 transition leading-snug line-clamp-2">${escapeHtml(item.title)}</h3>
@@ -1782,7 +1833,7 @@
                       <i data-lucide="${p.icon}" class="w-4 h-4"></i>
                       <span>${getPlatformDisplayLabel(item)}</span>
                     </span>
-                    <span class="font-mono-tech text-xs text-cyan-300/85">${escapeHtml(item.dateOrEp || '—')}</span>
+                    <span class="inline-flex items-center gap-1.5 shrink-0">${renderPartBadge(item)}<span class="font-mono-tech text-xs text-cyan-300/85">${escapeHtml(item.dateOrEp || '—')}</span></span>
                   </div>
                   <div class="flex items-start justify-between gap-3 w-full">
                     <h3 class="font-medium text-sm sm:text-base text-white group-hover:text-cyan-300 transition leading-snug line-clamp-2 whitespace-pre-line">${escapeHtml(captionPreview)}</h3>
@@ -1802,7 +1853,7 @@
                       <i data-lucide="${p.icon}" class="w-4 h-4"></i>
                       <span>${getPlatformDisplayLabel(item)}</span>
                     </span>
-                    <span class="font-mono-tech text-xs text-cyan-300/85">${escapeHtml(item.dateOrEp || '—')}</span>
+                    <span class="inline-flex items-center gap-1.5 shrink-0">${renderPartBadge(item)}<span class="font-mono-tech text-xs text-cyan-300/85">${escapeHtml(item.dateOrEp || '—')}</span></span>
                   </div>
                   <div class="flex items-start justify-between gap-3 w-full">
                     <h3 class="font-semibold text-base text-white group-hover:text-rose-300 transition leading-snug line-clamp-2">${escapeHtml(item.title)}</h3>
@@ -1820,7 +1871,7 @@
                     <i data-lucide="${p.icon}" class="w-4 h-4"></i>
                     <span>${getPlatformDisplayLabel(item)}</span>
                   </span>
-                  <span class="font-mono-tech text-xs text-cyan-300/85">${escapeHtml(item.dateOrEp || '—')}</span>
+                  <span class="inline-flex items-center gap-1.5 shrink-0">${renderPartBadge(item)}<span class="font-mono-tech text-xs text-cyan-300/85">${escapeHtml(item.dateOrEp || '—')}</span></span>
                 </div>
                 <div class="flex items-start justify-between gap-3">
                   <h3 class="font-semibold text-base text-white group-hover:text-cyan-300 transition leading-snug line-clamp-2">${escapeHtml(item.title)}</h3>
@@ -1860,6 +1911,7 @@
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-medium border ${cat.badge}">${cat.label}</span>
                   <span class="text-[11px] font-medium ${p.color}">${getPlatformDisplayLabel(item)}</span>
                   ${item.dateOrEp ? `<span class="text-[11px] text-slate-400">· ${escapeHtml(item.dateOrEp)}</span>` : ''}
+                  ${renderPartBadge(item)}
                   ${(item.members || []).map(m => `<span class="px-1.5 py-0.5 rounded ${m === 'S15' ? 'bg-red-500/15 text-red-300 border border-red-500/30' : 'bg-slate-800 text-violet-300'} text-[10px]">${escapeHtml(m)}</span>`).join('')}
                 </div>
                 <p class="text-sm font-medium text-white truncate">${escapeHtml(item.title)}</p>
@@ -1891,6 +1943,7 @@
         itemForm.reset();
         const hidCb = document.getElementById('inputHidden');
         if (hidCb) hidCb.checked = false;
+        if (inputPartLabel) inputPartLabel.value = '';
         adminYear.value = '';
         adminMonth.value = '';
         syncDayOptions(adminYear, adminMonth, adminDay, 'Day');
@@ -2367,6 +2420,11 @@
 
       function openCosmoModal(item) {
         cosmoModalDate.textContent = item.dateOrEp || '';
+        if (cosmoModalPartBadge) {
+          const pl = String(item.partLabel || '').trim();
+          cosmoModalPartBadge.textContent = pl;
+          cosmoModalPartBadge.classList.toggle('hidden', !pl);
+        }
         cosmoModalCaption.textContent = item.platform === 'cosmoroom'
           ? (item.note || item.title || '')
           : [item.title, item.note].filter(Boolean).join('\n');
@@ -2810,6 +2868,7 @@
               igType,
               members,
               dateOrEp: inputDate.value.trim(),
+              partLabel: inputPartLabel ? inputPartLabel.value.trim() : '',
               tags,
               qrCode,
               coverImage,
@@ -2827,6 +2886,7 @@
               igType,
               members,
               dateOrEp: inputDate.value.trim(),
+              partLabel: inputPartLabel ? inputPartLabel.value.trim() : '',
               tags,
               qrCode,
               coverImage,
@@ -2932,6 +2992,7 @@
             cb.checked = itemMembers.includes(cb.value);
           });
           inputDate.value = item.dateOrEp || '';
+          if (inputPartLabel) inputPartLabel.value = item.partLabel || '';
           const editParts = parseItemDateParts(item.dateOrEp);
           adminYear.value = editParts ? editParts.year : '';
           adminMonth.value = editParts ? editParts.month : '';
