@@ -758,7 +758,7 @@
         <div class="lg:col-span-7 space-y-3">
           <div class="rounded-2xl bg-cosmo-card border border-cosmo-border p-4 space-y-3">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h3 class="font-semibold text-sm text-white">已收錄清單 (<span id="adminCount">0</span>)</h3>
+              <div><h3 class="font-semibold text-sm text-white">已收錄清單 (<span id="adminCount">0</span>)</h3><p class="text-[11px] text-slate-400 mt-0.5">同一天多篇可拖曳左側把手，或點 ↑ / ↓ 自由排序（iPad 推薦用按鈕）</p></div>
               <input id="adminSearchInput" type="text" placeholder="快速篩選管理清單..." class="px-3 py-1.5 rounded-lg bg-slate-950/80 border border-cosmo-border text-xs text-white placeholder-slate-500 focus:outline-none focus:border-violet-500" />
             </div>
             <div id="adminList" class="divide-y divide-cosmo-border max-h-[640px] overflow-y-auto pr-1"></div>
@@ -1532,6 +1532,11 @@
         if (ka === null) return 1;
         if (kb === null) return -1;
         if (ka !== kb) return order === 'desc' ? kb - ka : ka - kb;
+        const sa = (typeof a.sortOrder === 'number' && !Number.isNaN(a.sortOrder)) ? a.sortOrder : null;
+        const sb = (typeof b.sortOrder === 'number' && !Number.isNaN(b.sortOrder)) ? b.sortOrder : null;
+        if (sa !== null && sb !== null && sa !== sb) return sa - sb;
+        if (sa !== null && sb === null) return -1;
+        if (sa === null && sb !== null) return 1;
         const pa = parsePartSortKey(a.partLabel);
         const pb = parsePartSortKey(b.partLabel);
         if (pa !== null && pb !== null && pa !== pb) return pa - pb;
@@ -1913,13 +1918,49 @@
           return;
         }
 
+        const dateCounts = {};
+        const datePositions = {};
+        const dateTotals = {};
+        filtered.forEach(it => {
+          const dk = getItemDateSortKey(it);
+          if (dk !== null) {
+            dateCounts[dk] = (dateCounts[dk] || 0) + 1;
+          }
+        });
+        items.forEach(it => {
+          const dk = getItemDateSortKey(it);
+          if (dk !== null) {
+            dateTotals[dk] = (dateTotals[dk] || 0) + 1;
+          }
+        });
+
         adminList.innerHTML = filtered.map(item => {
           const cat = CATEGORY_META[item.category] || { label: item.category || '未分類', badge: 'bg-slate-700/30 text-slate-300 border-slate-600/40' };
           const p = PLATFORM_META[item.platform] || PLATFORM_META.other;
           const isHidden = Boolean(item.hidden);
+          const dk = getItemDateSortKey(item);
+          const sameDayCount = dk !== null ? (dateCounts[dk] || 0) : 0;
+          const posIdx = dk !== null ? (datePositions[dk] = (datePositions[dk] ?? -1) + 1) : 0;
+          const canReorder = sameDayCount > 1;
+          const isFirstInDay = posIdx === 0;
+          const isLastInDay = posIdx === sameDayCount - 1;
           return `
-            <div class="py-3 flex items-start justify-between gap-3 ${isHidden ? 'opacity-65' : ''}">
-              <div class="min-w-0 space-y-1">
+            <div class="py-3 flex items-start justify-between gap-3 transition ${isHidden ? 'opacity-65' : ''} ${canReorder ? 'rounded-lg px-1.5 -mx-1.5' : ''}" ${canReorder ? `draggable="true" data-drag-item-id="${escapeHtml(item.id)}" data-date-key="${dk}"` : ''}>
+              <div class="flex items-start gap-2 min-w-0 flex-1">
+                ${canReorder ? `
+                  <div class="flex flex-col items-center gap-0.5 shrink-0 pt-0.5">
+                    <span class="cursor-grab active:cursor-grabbing text-slate-500 hover:text-cyan-300 p-0.5" title="拖曳調整同日順序">
+                      <i data-lucide="grip-vertical" class="w-4 h-4"></i>
+                    </span>
+                    <button type="button" data-admin-action="move-up" data-id="${escapeHtml(item.id)}" ${isFirstInDay ? 'disabled' : ''} class="p-0.5 rounded bg-slate-900/90 hover:bg-cyan-500/20 border border-cosmo-border text-slate-300 hover:text-cyan-300 disabled:opacity-25 disabled:pointer-events-none transition" title="同日往上移">
+                      <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" data-admin-action="move-down" data-id="${escapeHtml(item.id)}" ${isLastInDay ? 'disabled' : ''} class="p-0.5 rounded bg-slate-900/90 hover:bg-cyan-500/20 border border-cosmo-border text-slate-300 hover:text-cyan-300 disabled:opacity-25 disabled:pointer-events-none transition" title="同日往下移">
+                      <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                ` : ''}
+                <div class="min-w-0 space-y-1 flex-1">
                 <div class="flex items-center gap-2 flex-wrap">
                   ${isHidden ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 inline-flex items-center gap-1"><i data-lucide="eye-off" class="w-3 h-3"></i>已隱藏</span>' : ''}
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-medium border ${cat.badge}">${cat.label}</span>
@@ -1935,6 +1976,7 @@
                 ${(Array.isArray(item.photos) && item.photos.length > 0) ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/35 text-[10px] text-cyan-300 mr-1.5">${item.photos.length} 張照片</span>` : ''}
                 ${(Array.isArray(item.videos) && item.videos.length > 0) ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-fuchsia-500/15 border border-fuchsia-500/35 text-[10px] text-fuchsia-300 mr-1.5">${item.videos.length} 部影片</span>` : ''}
                 ${item.url ? `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="block text-xs text-slate-400 hover:text-cyan-400 truncate">${escapeHtml(item.url)}</a>` : `<span class="block text-xs text-slate-500">無外部網址（使用二維碼掃描）</span>`}
+                </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" data-admin-action="toggle-hide" data-id="${escapeHtml(item.id)}" class="p-2 rounded-lg ${isHidden ? 'bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300' : 'bg-slate-900 hover:bg-slate-800 border border-cosmo-border text-slate-300 hover:text-amber-200'} transition" title="${isHidden ? '恢復前台顯示' : '暫時隱藏（僅後台可見）'}">
@@ -2961,6 +3003,127 @@
 
       cancelEditBtn.addEventListener('click', resetForm);
 
+
+      async function cloudUpdateSortOrder(item) {
+        if (!fbDb || !currentUser || !item || !item.id) return { ok: false };
+        try {
+          await fbDb.collection('triples_archive_items').doc(item.id).update({ sortOrder: item.sortOrder });
+          return { ok: true };
+        } catch (e) {
+          return { ok: false };
+        }
+      }
+
+      async function persistSameDateOrder(orderedGroup) {
+        const changed = [];
+        orderedGroup.forEach((it, idx) => {
+          if (it.sortOrder !== idx) {
+            it.sortOrder = idx;
+            changed.push(it);
+          }
+        });
+        saveItems();
+        renderAdminList();
+        renderPublic();
+        if (fbDb && currentUser && changed.length > 0) {
+          const results = await Promise.allSettled(changed.map(it => cloudUpdateSortOrder(it)));
+          const allOk = results.every(r => r.status === 'fulfilled' && r.value && r.value.ok);
+          showToast(allOk ? '已更新同日順序並同步雲端' : '已更新同日順序（部分雲端同步失敗）');
+        } else {
+          showToast('已更新同日順序');
+        }
+      }
+
+      function getSortedSameDateGroup(dateKey) {
+        const order = sortOrder ? sortOrder.value : 'asc';
+        return items
+          .filter(it => getItemDateSortKey(it) === dateKey)
+          .sort((a, b) => compareItemsByDate(a, b, order));
+      }
+
+      async function moveItemInSameDate(id, delta) {
+        const item = items.find(i => i.id === id);
+        if (!item) return;
+        const dk = getItemDateSortKey(item);
+        if (dk === null) return;
+        const group = getSortedSameDateGroup(dk);
+        const idx = group.findIndex(i => i.id === id);
+        const targetIdx = idx + delta;
+        if (idx === -1 || targetIdx < 0 || targetIdx >= group.length) return;
+        const [moved] = group.splice(idx, 1);
+        group.splice(targetIdx, 0, moved);
+        await persistSameDateOrder(group);
+      }
+
+      async function reorderSameDateByDrag(draggedId, targetId) {
+        if (!draggedId || !targetId || draggedId === targetId) return;
+        const dragged = items.find(i => i.id === draggedId);
+        const target = items.find(i => i.id === targetId);
+        if (!dragged || !target) return;
+        const dk = getItemDateSortKey(dragged);
+        if (dk === null || dk !== getItemDateSortKey(target)) {
+          showToast('只能在「同一天」的貼文之間拖曳排序');
+          return;
+        }
+        const group = getSortedSameDateGroup(dk);
+        const fromIdx = group.findIndex(i => i.id === draggedId);
+        const toIdx = group.findIndex(i => i.id === targetId);
+        if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+        const [moved] = group.splice(fromIdx, 1);
+        group.splice(toIdx, 0, moved);
+        await persistSameDateOrder(group);
+      }
+
+      let adminDragItemId = '';
+      let adminDragDateKey = '';
+
+      adminList.addEventListener('dragstart', (e) => {
+        const row = e.target.closest('[data-drag-item-id]');
+        if (!row) return;
+        adminDragItemId = row.dataset.dragItemId || '';
+        adminDragDateKey = row.dataset.dateKey || '';
+        row.classList.add('opacity-50');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', adminDragItemId);
+        }
+      });
+
+      adminList.addEventListener('dragover', (e) => {
+        const row = e.target.closest('[data-drag-item-id]');
+        if (!row || !adminDragItemId) return;
+        if (row.dataset.dateKey !== adminDragDateKey) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        row.classList.add('ring-2', 'ring-cyan-400/70', 'bg-cyan-500/10');
+      });
+
+      adminList.addEventListener('dragleave', (e) => {
+        const row = e.target.closest('[data-drag-item-id]');
+        if (!row) return;
+        row.classList.remove('ring-2', 'ring-cyan-400/70', 'bg-cyan-500/10');
+      });
+
+      adminList.addEventListener('drop', async (e) => {
+        const row = e.target.closest('[data-drag-item-id]');
+        if (!row) return;
+        e.preventDefault();
+        row.classList.remove('ring-2', 'ring-cyan-400/70', 'bg-cyan-500/10');
+        const targetId = row.dataset.dragItemId || '';
+        const draggedId = adminDragItemId;
+        adminDragItemId = '';
+        adminDragDateKey = '';
+        await reorderSameDateByDrag(draggedId, targetId);
+      });
+
+      adminList.addEventListener('dragend', () => {
+        adminDragItemId = '';
+        adminDragDateKey = '';
+        adminList.querySelectorAll('[data-drag-item-id]').forEach(el => {
+          el.classList.remove('opacity-50', 'ring-2', 'ring-cyan-400/70', 'bg-cyan-500/10');
+        });
+      });
+
       adminList.addEventListener('click', async (e) => {
         const btn = e.target.closest('button[data-admin-action]');
         if (!btn) return;
@@ -2968,6 +3131,14 @@
         const item = items.find(i => i.id === id);
         if (!item) return;
 
+        if (btn.dataset.adminAction === 'move-up') {
+          await moveItemInSameDate(id, -1);
+          return;
+        }
+        if (btn.dataset.adminAction === 'move-down') {
+          await moveItemInSameDate(id, 1);
+          return;
+        }
         if (btn.dataset.adminAction === 'toggle-hide') {
           item.hidden = !item.hidden;
           saveItems();
