@@ -854,6 +854,10 @@
           <i data-lucide="download" class="w-4 h-4"></i>
           <span>儲存這張照片</span>
         </button>
+        <button id="saveCurrentVideoBtn" type="button" class="hidden flex-1 min-w-[140px] py-2.5 rounded-xl bg-fuchsia-600/90 hover:bg-fuchsia-500 text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>下載這部影片</span>
+        </button>
         <button id="saveAllPhotosBtn" type="button" class="hidden py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-500/35 text-cyan-200 text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5">
           <i data-lucide="folder-down" class="w-4 h-4"></i>
           <span>下載全部照片</span>
@@ -1241,6 +1245,7 @@
       const saveQrImageBtn = document.getElementById('saveQrImageBtn');
       const cosmoSaveActions = document.getElementById('cosmoSaveActions');
       const saveCurrentPhotoBtn = document.getElementById('saveCurrentPhotoBtn');
+      const saveCurrentVideoBtn = document.getElementById('saveCurrentVideoBtn');
       const saveAllPhotosBtn = document.getElementById('saveAllPhotosBtn');
       let currentStageCoverData = '';
       let activeModalTitle = 'photo';
@@ -2460,8 +2465,10 @@
         cosmoModalCounter.textContent = `${idx + 1} / ${total}`;
         const imageMediaCount = activeModalMedia.filter(m => m.type === 'image').length;
         const isCurrentImg = entry.type === 'image';
-        cosmoSaveActions.classList.toggle('hidden', !isCurrentImg && imageMediaCount === 0);
+        const isCurrentDirectVideo = entry.type === 'video' && isDirectVideoSrc(entry.src);
+        cosmoSaveActions.classList.toggle('hidden', !isCurrentImg && !isCurrentDirectVideo && imageMediaCount === 0);
         saveCurrentPhotoBtn.classList.toggle('hidden', !isCurrentImg);
+        if (saveCurrentVideoBtn) saveCurrentVideoBtn.classList.toggle('hidden', !isCurrentDirectVideo);
         saveAllPhotosBtn.classList.toggle('hidden', imageMediaCount < 2);
         cosmoModalThumbs.classList.toggle('hidden', !multi);
         if (multi) {
@@ -2717,6 +2724,50 @@
         const name = sanitizeFilename(qrModalTitle.textContent || 'xiaohongshu_qr');
         downloadImage(qrSrc, `${name}_QR.jpg`);
       });
+
+
+      if (saveCurrentVideoBtn) {
+        saveCurrentVideoBtn.addEventListener('click', async () => {
+          const entry = activeModalMedia[activeModalPhotoIndex];
+          if (!entry || entry.type !== 'video' || !isDirectVideoSrc(entry.src)) return;
+          const src = entry.src;
+          const isMobileSafari = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+          let ext = 'mp4';
+          if (src.startsWith('data:video/')) {
+            const m = src.match(/^data:video\/([a-zA-Z0-9]+)/);
+            if (m) ext = m[1].toLowerCase().replace('quicktime', 'mov');
+          } else {
+            const um = src.split('?')[0].split('#')[0].match(/\.(mp4|mov|webm|m4v)$/i);
+            if (um) ext = um[1].toLowerCase();
+          }
+          const filename = `${activeModalTitle || 'triples_video'}_${activeModalPhotoIndex + 1}.${ext}`;
+          try {
+            showToast('正在準備影片下載...');
+            const resp = await fetch(src);
+            if (!resp.ok) throw new Error('fetch failed');
+            const blob = await resp.blob();
+            const mime = blob.type || (ext === 'mov' ? 'video/quicktime' : (ext === 'webm' ? 'video/webm' : 'video/mp4'));
+            const file = new File([blob], filename, { type: mime });
+            if (isMobileSafari && navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], title: filename });
+              return;
+            }
+            const blobUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+            showToast('已開始下載影片');
+          } catch (e) {
+            if (e && e.name === 'AbortError') return;
+            window.open(src, '_blank', 'noopener,noreferrer');
+            showToast('此來源不支援直接下載，已開新分頁供你儲存');
+          }
+        });
+      }
 
       saveCurrentPhotoBtn.addEventListener('click', () => {
         const entry = activeModalMedia[activeModalPhotoIndex];
