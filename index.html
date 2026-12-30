@@ -1446,7 +1446,7 @@
       }
 
       function populateYearMonthOptions() {
-        const maxYear = Math.max(2026, new Date().getFullYear());
+        const maxYear = Math.max(2027, new Date().getFullYear() + 1);
         const yearOpts = [];
         for (let y = 2023; y <= maxYear; y++) yearOpts.push(y);
 
