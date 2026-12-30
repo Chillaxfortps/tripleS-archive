@@ -669,8 +669,8 @@
                   <span id="extraLinksCountLabel" class="text-[10px] font-mono-tech text-violet-300">0 個連結</span>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-1.5">
-                  <input id="inputExtraLinkLabel" type="text" placeholder="按鈕名稱（例：影片 1 / 雲端備份）" class="sm:w-40 px-2.5 py-1.5 rounded-lg bg-slate-950/90 border border-cosmo-border text-xs text-white placeholder-slate-500 focus:outline-none focus:border-violet-400" />
-                  <input id="inputExtraLinkUrl" type="url" placeholder="https://... 貼上連結網址" class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-950/90 border border-cosmo-border text-xs text-white placeholder-slate-500 focus:outline-none focus:border-violet-400" />
+                  <input id="inputExtraLinkLabel" type="text" placeholder="按鈕名稱（例：影片 1 / 雲端備份）" class="min-w-0 sm:w-32 px-2.5 py-1.5 rounded-lg bg-slate-950/90 border border-cosmo-border text-xs text-white placeholder-slate-500 focus:outline-none focus:border-violet-400" />
+                  <input id="inputExtraLinkUrl" type="url" placeholder="https://... 貼上連結網址" class="min-w-0 flex-1 px-2.5 py-1.5 rounded-lg bg-slate-950/90 border border-cosmo-border text-xs text-white placeholder-slate-500 focus:outline-none focus:border-violet-400" />
                   <button id="addExtraLinkBtn" type="button" class="px-3 py-1.5 rounded-lg bg-violet-600/90 hover:bg-violet-500 text-white text-xs font-semibold transition shrink-0">+ 加入</button>
                 </div>
                 <div id="extraLinksPreviewList" class="hidden space-y-1.5"></div>
@@ -691,15 +691,15 @@
             <div class="space-y-1.5">
               <span class="block text-xs font-medium text-slate-300">關聯成員 (可複選)</span>
               <div class="grid grid-cols-3 gap-2">
-                <label class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs text-slate-200 cursor-pointer hover:border-violet-500/60">
-                  <input type="checkbox" name="inputMembers" value="S11" class="accent-violet-500 rounded" />
+                <label class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-950/80 border border-yellow-500/35 text-xs text-yellow-200 cursor-pointer hover:border-yellow-400/70">
+                  <input type="checkbox" name="inputMembers" value="S11" class="accent-yellow-400 rounded" />
                   <span>S11 琴音</span>
                 </label>
-                <label class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs text-slate-200 cursor-pointer hover:border-violet-500/60">
-                  <input type="checkbox" name="inputMembers" value="S13" class="accent-violet-500 rounded" />
+                <label class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-950/80 border border-orange-500/35 text-xs text-orange-200 cursor-pointer hover:border-orange-400/70">
+                  <input type="checkbox" name="inputMembers" value="S13" class="accent-orange-400 rounded" />
                   <span>S13 念慈</span>
                 </label>
-                <label class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-950/80 border border-cosmo-border text-xs text-slate-200 cursor-pointer hover:border-violet-500/60">
+                <label class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-950/80 border border-red-500/35 text-xs text-red-200 cursor-pointer hover:border-red-400/70">
                   <input type="checkbox" name="inputMembers" value="S15" class="accent-red-500 rounded" />
                   <span>S15 心語</span>
                 </label>
