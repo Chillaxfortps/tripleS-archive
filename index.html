@@ -2066,7 +2066,7 @@
                   ${item.dateOrEp ? `<span class="text-[11px] text-slate-400">· ${escapeHtml(item.dateOrEp)}</span>` : ''}
                   ${renderEpisodeBadge(item)}
                   ${renderPartBadge(item)}
-                  ${(item.members || []).map(m => `<span class="px-1.5 py-0.5 rounded ${m === 'S15' ? 'bg-red-500/15 text-red-300 border border-red-500/30' : 'bg-slate-800 text-violet-300'} text-[10px]">${escapeHtml(m)}</span>`).join('')}
+                  ${(item.members || []).map(m => `<span class="px-1.5 py-0.5 rounded font-medium ${m === 'S11' ? 'bg-yellow-500/15 text-yellow-300 border border-yellow-500/40' : m === 'S13' ? 'bg-orange-500/15 text-orange-300 border border-orange-500/40' : m === 'S15' ? 'bg-red-500/15 text-red-300 border border-red-500/40' : 'bg-slate-800 text-violet-300'} text-[10px]">${escapeHtml(m)}</span>`).join('')}
                 </div>
                 <p class="text-sm font-medium text-white truncate">${escapeHtml(item.title)}</p>
                 ${item.qrCode ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/35 text-[10px] text-rose-300 mr-1.5">含二維碼圖片</span>` : ''}
