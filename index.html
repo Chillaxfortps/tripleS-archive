@@ -333,7 +333,7 @@
       </div>
 
       <!-- Cards Grid -->
-      <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start"></div>
+      <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 
       <!-- Empty State -->
       <div id="emptyState" class="hidden rounded-2xl border border-dashed border-cosmo-border p-12 text-center space-y-3">
@@ -533,6 +533,10 @@
               <label for="inputUrl" class="block text-xs font-medium text-slate-300">網址 URL <span id="urlRequiredMark" class="text-rose-400">*</span></label>
               <input id="inputUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-cosmo-border text-sm text-white placeholder-slate-500 focus:outline-none focus:border-violet-500" />
               <p class="text-[11px] text-slate-500">貼上 IG、X、微博、抖音、小紅書或 YouTube 網址時會自動辨識平台（抖音 / 小紅書僅限 S15 周心語）。</p>
+              <div id="duplicateUrlWarn" class="hidden rounded-xl bg-amber-500/15 border border-amber-400/50 px-3 py-2 text-[11px] text-amber-200 flex items-start gap-2">
+                <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5"></i>
+                <span id="duplicateUrlWarnText" class="leading-snug"></span>
+              </div>
             </div>
 
             <div id="titleFieldWrap" class="space-y-1.5">
@@ -776,6 +780,7 @@
               <div><h3 class="font-semibold text-sm text-white">已收錄清單 (<span id="adminCount">0</span>)</h3><p class="text-[11px] text-slate-400 mt-0.5">同一天多篇可拖曳左側把手，或點 ↑ / ↓ 自由排序（iPad 推薦用按鈕）</p></div>
               <input id="adminSearchInput" type="text" placeholder="快速篩選管理清單..." class="px-3 py-1.5 rounded-lg bg-slate-950/80 border border-cosmo-border text-xs text-white placeholder-slate-500 focus:outline-none focus:border-violet-500" />
             </div>
+            <div id="adminPlatformFilters" class="flex flex-wrap items-center gap-1.5 pb-1"></div>
             <div id="adminList" class="divide-y divide-cosmo-border max-h-[640px] overflow-y-auto pr-1"></div>
           </div>
         </div>
@@ -1947,10 +1952,11 @@
               if (mediaThumbSrc) {
                 return `
                   <button type="button" data-action="open-cosmo" data-id="${escapeHtml(item.id)}" class="card-hover group rounded-2xl border border-cyan-500/30 overflow-hidden flex flex-col cursor-pointer text-left w-full">
-                    <div class="relative w-full bg-slate-950 overflow-hidden flex items-center justify-center">
-                      <img src="${escapeHtml(mediaThumbSrc)}" alt="${escapeHtml(captionPreview)}" loading="lazy" class="w-full h-auto max-h-[520px] object-contain group-hover:scale-[1.02] transition duration-300" />
-                      <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent"></div>
-                      <div class="absolute bottom-2.5 right-2.5 flex items-center gap-1">
+                    <div class="relative aspect-video w-full bg-slate-950 overflow-hidden flex items-center justify-center">
+                      <img src="${escapeHtml(mediaThumbSrc)}" alt="" aria-hidden="true" loading="lazy" class="absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-45 pointer-events-none" />
+                      <img src="${escapeHtml(mediaThumbSrc)}" alt="${escapeHtml(captionPreview)}" loading="lazy" class="relative z-10 w-full h-full object-contain group-hover:scale-[1.03] transition duration-300" />
+                      <div class="absolute inset-0 z-10 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none"></div>
+                      <div class="absolute z-20 bottom-2.5 right-2.5 flex items-center gap-1">
                         ${photoCount > 0 ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-black/70 border border-cyan-400/45 text-[11px] font-mono-tech text-cyan-200 shadow"><i data-lucide="images" class="w-3 h-3"></i>${photoCount}</span>` : ''}
                         ${videoCount > 0 ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-black/70 border border-fuchsia-400/45 text-[11px] font-mono-tech text-fuchsia-200 shadow"><i data-lucide="video" class="w-3 h-3"></i>${videoCount}</span>` : ''}
                       </div>
@@ -2009,9 +2015,10 @@
             if (item.coverImage) {
               return `
                 <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="card-hover group rounded-2xl border border-cosmo-border overflow-hidden flex flex-col cursor-pointer">
-                  <div class="relative w-full bg-slate-950 overflow-hidden flex items-center justify-center">
-                    <img src="${escapeHtml(item.coverImage)}" alt="${escapeHtml(item.title)}" loading="lazy" class="w-full h-auto max-h-[520px] object-contain group-hover:scale-[1.02] transition duration-300" />
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+                  <div class="relative aspect-video w-full bg-slate-950 overflow-hidden flex items-center justify-center">
+                    <img src="${escapeHtml(item.coverImage)}" alt="" aria-hidden="true" loading="lazy" class="absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-45 pointer-events-none" />
+                    <img src="${escapeHtml(item.coverImage)}" alt="${escapeHtml(item.title)}" loading="lazy" class="relative z-10 w-full h-full object-contain group-hover:scale-[1.03] transition duration-300" />
+                    <div class="absolute inset-0 z-10 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none"></div>
                   </div>
                   <div class="p-4 flex flex-col justify-between gap-2.5 flex-1">
                     <div class="flex items-center justify-between gap-2">
@@ -2049,15 +2056,101 @@
         lucide.createIcons();
       }
 
+      let adminActivePlatform = 'all';
+      const duplicateUrlWarn = document.getElementById('duplicateUrlWarn');
+      const duplicateUrlWarnText = document.getElementById('duplicateUrlWarnText');
+      const adminPlatformFilters = document.getElementById('adminPlatformFilters');
+
+      function normalizeUrlForDuplicateCheck(rawUrl) {
+        const s = String(rawUrl || '').trim();
+        if (!s) return '';
+        const ytId = (typeof getYouTubeVideoId === 'function') ? getYouTubeVideoId(s) : '';
+        if (ytId) return `yt:${ytId}`;
+        try {
+          const u = new URL(s);
+          const host = u.hostname.toLowerCase().replace(/^www\./, '');
+          const dropParams = new Set(['si', 'igsh', 'igshid', 'fbclid', 'ref', 'feature', 'share_id', 'spm']);
+          const kept = [];
+          u.searchParams.forEach((v, k) => {
+            const lk = k.toLowerCase();
+            if (lk.startsWith('utm_') || dropParams.has(lk)) return;
+            kept.push([k, v]);
+          });
+          kept.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
+          const qs = kept.length ? `?${kept.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&')}` : '';
+          const path = u.pathname.replace(/\/+$/, '');
+          return `${host}${path}${qs}`.toLowerCase();
+        } catch (e) {
+          return s.toLowerCase().replace(/\/+$/, '');
+        }
+      }
+
+      function findDuplicateByUrl(rawUrl, excludeId) {
+        const key = normalizeUrlForDuplicateCheck(rawUrl);
+        if (!key) return null;
+        return items.find(it => {
+          if (excludeId && it.id === excludeId) return false;
+          if (!it.url) return false;
+          return normalizeUrlForDuplicateCheck(it.url) === key;
+        }) || null;
+      }
+
+      function updateDuplicateUrlWarning() {
+        if (!duplicateUrlWarn || !duplicateUrlWarnText) return;
+        const val = inputUrl ? inputUrl.value.trim() : '';
+        const dup = findDuplicateByUrl(val, editItemId ? editItemId.value : '');
+        if (!dup) {
+          duplicateUrlWarn.classList.add('hidden');
+          duplicateUrlWarnText.textContent = '';
+          return;
+        }
+        const dateHint = dup.dateOrEp ? `（${dup.dateOrEp}）` : '';
+        duplicateUrlWarnText.textContent = `已有相同網址：${dup.title || '未命名項目'}${dateHint}，請勿重複新增。`;
+        duplicateUrlWarn.classList.remove('hidden');
+      }
+
+      function renderAdminPlatformFilters() {
+        if (!adminPlatformFilters) return;
+        const counts = { all: items.length };
+        items.forEach(it => {
+          const pk = it.platform || 'other';
+          counts[pk] = (counts[pk] || 0) + 1;
+        });
+        const entries = Object.entries(PLATFORM_META);
+        const chips = [
+          `<button type="button" data-admin-plat="all" class="px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${adminActivePlatform === 'all' ? 'bg-violet-600 border-violet-400 text-white shadow-sm' : 'bg-slate-950/80 border-cosmo-border text-slate-300 hover:border-violet-400/50'}">全部 <span class="font-mono-tech opacity-80">${counts.all}</span></button>`
+        ];
+        entries.forEach(([key, meta]) => {
+          const c = counts[key] || 0;
+          const isActive = adminActivePlatform === key;
+          const hiddenTag = meta.hidden ? ' (隱)' : '';
+          chips.push(
+            `<button type="button" data-admin-plat="${escapeHtml(key)}" class="px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${isActive ? 'bg-cyan-600 border-cyan-300 text-white shadow-sm' : 'bg-slate-950/80 border-cosmo-border ' + (c > 0 ? (meta.color || 'text-slate-200') : 'text-slate-500') + ' hover:border-cyan-400/50'}">${escapeHtml(meta.label || key)}${hiddenTag} <span class="font-mono-tech opacity-80">${c}</span></button>`
+          );
+        });
+        adminPlatformFilters.innerHTML = chips.join('');
+      }
+
+      if (adminPlatformFilters) {
+        adminPlatformFilters.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-admin-plat]');
+          if (!btn) return;
+          adminActivePlatform = btn.dataset.adminPlat || 'all';
+          renderAdminList();
+        });
+      }
+
       function renderAdminList() {
+        renderAdminPlatformFilters();
         const q = adminSearchInput.value.trim().toLowerCase();
         const filtered = items.filter(item => {
+          if (adminActivePlatform !== 'all' && (item.platform || 'other') !== adminActivePlatform) return false;
           if (!q) return true;
           const hay = `${item.title} ${item.url} ${item.note} ${item.episode || ''} ${item.partLabel || ''} ${(item.tags || []).join(' ')}`.toLowerCase();
           return hay.includes(q);
         }).sort((a, b) => compareItemsByDate(a, b, sortOrder ? sortOrder.value : 'asc'));
 
-        adminCount.textContent = filtered.length;
+        adminCount.textContent = adminActivePlatform === 'all' ? filtered.length : `${filtered.length} / ${items.length}`;
 
         if (filtered.length === 0) {
           adminList.innerHTML = `<p class="py-8 text-center text-xs text-slate-500">目前沒有符合的項目。</p>`;
@@ -2148,6 +2241,7 @@
         const hidCb = document.getElementById('inputHidden');
         if (hidCb) hidCb.checked = false;
         if (inputEpisode) inputEpisode.value = '';
+        updateDuplicateUrlWarning();
         if (inputPartLabel) inputPartLabel.value = '';
         adminYear.value = '';
         adminMonth.value = '';
@@ -3077,6 +3171,7 @@
       });
 
       inputUrl.addEventListener('input', () => {
+        updateDuplicateUrlWarning();
         if (!editItemId.value) {
           inputPlatform.value = detectPlatformFromUrl(inputUrl.value);
           if (inputPlatform.value === 'instagram') {
@@ -3097,6 +3192,16 @@
         const platVal = inputPlatform.value;
         const noteText = inputNote.value.trim();
         const url = platVal === 'cosmoroom' ? '' : inputUrl.value.trim();
+        if (url) {
+          const dupItem = findDuplicateByUrl(url, editItemId.value);
+          if (dupItem) {
+            updateDuplicateUrlWarning();
+            const dHint = dupItem.dateOrEp ? `（${dupItem.dateOrEp}）` : '';
+            showToast(`重複網址防呆：已收錄過「${dupItem.title || '未命名項目'}」${dHint}`);
+            inputUrl.focus();
+            return;
+          }
+        }
         const title = platVal === 'cosmoroom' ? (noteText || 'Cosmo Room') : inputTitle.value.trim();
         const qrCode = platVal === 'xiaohongshu' ? currentQrData : '';
         const photos = currentCosmoPhotos.slice();
@@ -3381,6 +3486,7 @@
           if (hidCb) hidCb.checked = Boolean(item.hidden);
           inputUrl.value = item.url;
           inputTitle.value = item.title;
+          updateDuplicateUrlWarning();
           inputCategory.value = item.category;
           inputPlatform.value = item.platform;
           if (item.platform === 'instagram') {
