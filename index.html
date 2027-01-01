@@ -1704,6 +1704,25 @@
       function countMemberPlatform(memberItems, pKey) {
         if (pKey === 'ig_post') return memberItems.filter(i => i.platform === 'instagram' && getItemIgType(i) === 'post').length;
         if (pKey === 'ig_reels') return memberItems.filter(i => i.platform === 'instagram' && getItemIgType(i) === 'reels').length;
+        if (pKey === 'cosmoroom') {
+          const list = memberItems.filter(i => String(i.platform || '').trim() === 'cosmoroom');
+          const seenSplitGroups = new Set();
+          let total = 0;
+          list.forEach(i => {
+            const pl = String(i.partLabel || '').trim();
+            const dk = getItemDateSortKey(i);
+            if (pl && dk !== null) {
+              const frac = pl.match(/\d+\s*\/\s*(\d+)/);
+              const groupKey = frac
+                ? `cosmo:${dk}:total:${frac[1]}`
+                : `cosmo:${dk}:title:${String(i.title || '').trim().toLowerCase()}`;
+              if (seenSplitGroups.has(groupKey)) return;
+              seenSplitGroups.add(groupKey);
+            }
+            total += 1;
+          });
+          return total;
+        }
         return memberItems.filter(i => String(i.platform || '').trim() === pKey).length;
       }
 
